@@ -77,6 +77,11 @@ export function Hero({
   return (
     <header className="relative flex min-h-[100svh] flex-col overflow-hidden bg-void text-mist">
       <div className="absolute inset-0">{backdrop}</div>
+      {/* Darkens the top and bottom of the scene so the text stays readable. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.35)_38%,rgba(0,0,0,0)_55%,rgba(0,0,0,0.75)_80%,rgba(0,0,0,0.95)_100%)]"
+      />
 
       <div className="pointer-events-none relative flex flex-1 flex-col">
         <nav className="pointer-events-auto flex items-center justify-between px-4 py-6 sm:px-8">

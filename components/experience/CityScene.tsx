@@ -49,13 +49,13 @@ const SEA_FT = 2.6;
 export const heightOf = (ft: number) => {
   const f = Math.max(FLOOR_FT, ft) - FLOOR_FT;
   const band = 20 - FLOOR_FT;
-  return f <= band ? f * 0.035 : band * 0.035 + (f - band) * 0.006;
+  return f <= band ? f * 0.035 : band * 0.035 + (f - band) * 0.0025;
 };
 
 const COLOR = {
   seabed: new THREE.Color("#0b1d3a"),
-  land: new THREE.Color("#d9d9de"),
-  landLow: new THREE.Color("#6b6b74"),
+  land: new THREE.Color("#8e8e98"),
+  landLow: new THREE.Color("#3a3a42"),
   flood: new THREE.Color("#ff4d4d").multiplyScalar(2.2),
 };
 
@@ -304,7 +304,7 @@ function CameraRig({ focus }: { focus: [number, number, number] | null }) {
     target.y = THREE.MathUtils.damp(target.y, goal.y, 2.5, dt);
     target.z = THREE.MathUtils.damp(target.z, goal.z, 2.5, dt);
     camera.position.add(target.clone().sub(before));
-    const want = focus ? 7 : 15;
+    const want = focus ? 8 : 24;
     const offset = camera.position.clone().sub(target);
     const dist = THREE.MathUtils.damp(offset.length(), want, 2, dt);
     camera.position.copy(target).add(offset.setLength(dist));
@@ -359,7 +359,7 @@ function Scene({
   return (
     <>
       <color attach="background" args={["#000000"]} />
-      <fog attach="fog" args={["#000000", 14, 34]} />
+      <fog attach="fog" args={["#000000", 22, 55]} />
       <ambientLight intensity={0.35} />
       <directionalLight
         position={[-6, 10, 6]}
@@ -409,7 +409,7 @@ function Scene({
         makeDefault
         enablePan={false}
         minDistance={3}
-        maxDistance={22}
+        maxDistance={40}
         minPolarAngle={0.35}
         maxPolarAngle={1.25}
         autoRotate={!reducedMotion && !interacting && !focusId}
@@ -473,7 +473,7 @@ export default function CityScene({
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [-4, 7, 12], fov: 38, near: 0.1, far: 200 }}
+        camera={{ position: [-6, 16, 20], fov: 38, near: 0.1, far: 200 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         {terrain && (
