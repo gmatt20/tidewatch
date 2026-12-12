@@ -41,7 +41,7 @@ function City({ markers, focusId }: { markers: CityMarker[]; focusId: string | n
   if (!useWebGL()) return null;
   return (
     <SceneBoundary fallback={null}>
-      <CityScene markers={markers} focusId={focusId} />
+      <CityScene markers={markers} focusId={focusId} locked />
     </SceneBoundary>
   );
 }

@@ -321,20 +321,15 @@ function Scene({
   placed,
   focusId,
   registry,
+  locked,
 }: {
   terrain: Terrain;
   buildings: BuildingBoxes | null;
   placed: Placed[];
   focusId: string | null;
   registry: RefObject<CalloutRegistry>;
+  locked: boolean;
 }) {
-  const reducedMotion = useMemo(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
-  const [interacting, setInteracting] = useState(false);
   const w = terrain.cols * CELL;
   const d = terrain.rows * CELL;
 
@@ -407,16 +402,14 @@ function Scene({
 
       <OrbitControls
         makeDefault
+        enabled={!locked}
         enablePan={false}
         minDistance={3}
         maxDistance={40}
         minPolarAngle={0.35}
         maxPolarAngle={1.25}
-        autoRotate={!reducedMotion && !interacting && !focusId}
-        autoRotateSpeed={0.35}
-        onStart={() => setInteracting(true)}
       />
-      <CameraRig focus={focus} />
+      {!locked && <CameraRig focus={focus} />}
       <CalloutProjector anchors={anchors} registry={registry} />
     </>
   );
@@ -426,9 +419,12 @@ function Scene({
 export default function CityScene({
   markers,
   focusId,
+  locked = false,
 }: {
   markers: CityMarker[];
   focusId: string | null;
+  /** Fixed camera: no orbiting and no flying to the focused marker. */
+  locked?: boolean;
 }) {
   const [terrain, setTerrain] = useState<Terrain | null>(null);
   const [buildings, setBuildings] = useState<BuildingBoxes | null>(null);
@@ -483,6 +479,7 @@ export default function CityScene({
             placed={placed}
             focusId={focusId}
             registry={registry}
+            locked={locked}
           />
         )}
       </Canvas>

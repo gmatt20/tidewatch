@@ -97,7 +97,7 @@ export function Hero({
             What will the king tide do to your street?
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed font-light text-ash">
-            Drag the city. Scrub the week. Red blocks are ground that sits below the water line, held dry only by
+            Scrub the week below. Red blocks are ground that sits below the water line, held dry only by
             seawalls and pumps.
           </p>
 
