@@ -282,6 +282,10 @@ const place = (terrain: Terrain, markers: CityMarker[]): Placed[] =>
     return { ...m, position: [x, heightOf(ft), z] };
   });
 
+/** Landing framing: close enough that the city fills the screen edge to edge. */
+const LOCKED_CAMERA: [number, number, number] = [-1.2, 8.6, 8.2];
+const LOCKED_TARGET: [number, number, number] = [0.2, 0, 0.9];
+
 /** Eases the orbit target and camera distance toward the focused marker. */
 function CameraRig({ focus }: { focus: [number, number, number] | null }) {
   const goal = useMemo(
@@ -403,6 +407,7 @@ function Scene({
       <OrbitControls
         makeDefault
         enabled={!locked}
+        target={locked ? LOCKED_TARGET : undefined}
         enablePan={false}
         minDistance={3}
         maxDistance={40}
@@ -469,7 +474,7 @@ export default function CityScene({
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [-6, 16, 20], fov: 38, near: 0.1, far: 200 }}
+        camera={{ position: locked ? LOCKED_CAMERA : [-6, 16, 20], fov: 38, near: 0.1, far: 200 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         {terrain && (
@@ -483,7 +488,8 @@ export default function CityScene({
           />
         )}
       </Canvas>
-      <CalloutLayer callouts={callouts} registry={registry} />
+      {/* The landing keeps its pins as light beams only, so labels never cover the headline. */}
+      <CalloutLayer callouts={locked ? [] : callouts} registry={registry} />
     </div>
   );
 }

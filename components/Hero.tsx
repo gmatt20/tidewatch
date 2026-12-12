@@ -44,7 +44,7 @@ export function Wordmark() {
 }
 
 const ghost =
-  "h-12 cursor-pointer border border-mist/80 px-6 font-display text-[12px] font-medium tracking-[0.15em] text-mist uppercase transition-colors hover:bg-mist hover:text-void disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-mist";
+  "h-12 cursor-pointer border border-mist/80 bg-void/85 px-6 font-display text-[12px] font-medium tracking-[0.15em] text-mist uppercase transition-colors hover:bg-mist hover:text-void disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-mist";
 
 /**
  * Full-screen void hero. `backdrop` is the 3D city; `dock` sits at the bottom
@@ -80,7 +80,7 @@ export function Hero({
       {/* Darkens the top and bottom of the scene so the text stays readable. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.35)_38%,rgba(0,0,0,0)_55%,rgba(0,0,0,0.75)_80%,rgba(0,0,0,0.95)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.7)_35%,rgba(0,0,0,0.45)_55%,rgba(0,0,0,0.15)_65%,rgba(0,0,0,0.7)_82%,rgba(0,0,0,0.95)_100%)]"
       />
 
       <div className="pointer-events-none relative flex flex-1 flex-col">
@@ -96,7 +96,7 @@ export function Hero({
           <h1 className="mt-5 font-display text-[clamp(1.6rem,4.6vw,3.1rem)] leading-[1.15] font-extralight tracking-[0.067em] uppercase">
             What will the king tide do to your street?
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed font-light text-ash">
+          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed font-light text-mist [text-shadow:0_1px_14px_rgba(0,0,0,0.95)]">
             Scrub the week below. Red blocks are ground that sits below the water line, held dry only by
             seawalls and pumps.
           </p>
@@ -112,7 +112,7 @@ export function Hero({
               placeholder="Your Newport Beach address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="h-12 min-w-0 flex-1 border border-mist/40 bg-void/60 px-4 text-[15px] font-light text-mist backdrop-blur-sm placeholder:text-ash/60 focus-visible:border-mist focus-visible:outline-none"
+              className="h-12 min-w-0 flex-1 border border-mist/40 bg-void/85 px-4 text-[15px] font-light text-mist backdrop-blur-sm placeholder:text-ash/60 focus-visible:border-mist focus-visible:outline-none"
             />
             <button type="submit" disabled={busy || !address.trim()} className={ghost}>
               {busy ? "Checking…" : "Check my street"}
@@ -126,7 +126,7 @@ export function Hero({
                 type="button"
                 disabled={busy}
                 onClick={() => pick(demo)}
-                className="h-9 cursor-pointer border border-mist/25 px-4 font-display text-[10px] tracking-[0.18em] text-ash uppercase transition-colors hover:border-mist hover:text-mist disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-9 cursor-pointer border border-mist/35 bg-void/85 px-4 font-display text-[10px] tracking-[0.18em] text-mist uppercase transition-colors hover:border-mist hover:text-mist disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {demo.label}
               </button>
