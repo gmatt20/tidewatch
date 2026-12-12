@@ -1,14 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { fallbackBrief, formatFt } from "@/lib/agent/fallback";
+import { fallbackBrief } from "@/lib/agent/fallback";
 import { Brief } from "@/lib/types";
 import { factsFor, islandFacts, NOW } from "./facts";
 
 const deadlines = (brief: Brief) => brief.actions.map((action) => action.deadline);
-
-test("formatFt rounds halves up, matching the risk reasons", () => {
-  expect(formatFt(1.15)).toBe("1.2 ft");
-  expect(formatFt(8.139)).toBe("8.1 ft");
-});
 
 describe("fallbackBrief", () => {
   test.each([

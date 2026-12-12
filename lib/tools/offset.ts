@@ -13,12 +13,10 @@ const GAUGE_PAGE_URL =
   "https://mesonet.agron.iastate.edu/sites/site.php?station=BYBC1&network=CA_DCP";
 
 /** The city's El Niño scenario: water 22 inches above predictions. */
-export const WORST_CASE_FT = 22 / 12;
-export const WORST_CASE_SOURCE_URL =
-  "https://www.newportbeachca.gov/trending/community-issues/el-ni-o";
+const WORST_CASE_FT = 22 / 12;
 
 /** Measured from BYBC1 over Dec 5-11, 2026. Used when the gauge can't be read. */
-export const FALLBACK_EXPECTED_FT = 1.15;
+const FALLBACK_EXPECTED_FT = 1.15;
 const FALLBACK_NOTE =
   "Live harbor readings were unavailable, so this uses 1.15 ft, how far high tides in Newport Harbor ran above predictions from Dec 5 to 11 (measured Dec 12, 2026).";
 

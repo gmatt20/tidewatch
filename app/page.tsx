@@ -10,7 +10,8 @@ import type { CityMarker } from "@/components/experience/CityScene";
 import { SceneBoundary, useWebGL } from "@/components/experience/SceneBoundary";
 import { ExperienceProvider } from "@/components/experience/store";
 import { Timeline } from "@/components/experience/Timeline";
-import { DEMO_ADDRESSES, Hero, Wordmark } from "@/components/Hero";
+import { Hero, Wordmark } from "@/components/Hero";
+import { DEMO_ADDRESSES } from "@/lib/demos";
 import { LoadingSteps } from "@/components/LoadingSteps";
 
 const CityScene = dynamic(() => import("@/components/experience/CityScene"), { ssr: false });

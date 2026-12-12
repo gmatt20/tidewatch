@@ -1,30 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-
-export const DEMO_ADDRESSES = [
-  {
-    id: "balboa-island",
-    label: "Balboa Island",
-    address: "123 Marine Ave, Newport Beach, CA 92662",
-    lat: 33.604785,
-    lon: -117.889857,
-  },
-  {
-    id: "balboa-peninsula",
-    label: "Balboa Peninsula",
-    address: "600 E Balboa Blvd, Newport Beach, CA 92661",
-    lat: 33.602573,
-    lon: -117.900896,
-  },
-  {
-    id: "corona-del-mar",
-    label: "Corona del Mar bluffs",
-    address: "2900 Ocean Blvd, Corona del Mar, CA 92625",
-    lat: 33.595296,
-    lon: -117.87695,
-  },
-];
+import { DEMO_ADDRESSES, type Demo } from "@/lib/demos";
 
 export function Wordmark() {
   return (
@@ -69,7 +46,7 @@ export function Hero({
     if (trimmed && !busy) onSubmit(trimmed);
   };
 
-  const pick = (demo: (typeof DEMO_ADDRESSES)[number]) => {
+  const pick = (demo: Demo) => {
     setAddress(demo.address);
     if (!busy) onSubmit(demo.address, demo.id);
   };
