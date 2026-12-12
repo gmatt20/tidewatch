@@ -54,8 +54,8 @@ export const heightOf = (ft: number) => {
 
 const COLOR = {
   seabed: new THREE.Color("#0b1d3a"),
-  land: new THREE.Color("#8e8e98"),
-  landLow: new THREE.Color("#3a3a42"),
+  land: new THREE.Color("#2b2b32"),
+  landLow: new THREE.Color("#141418"),
   flood: new THREE.Color("#ff4d4d").multiplyScalar(2.2),
 };
 
@@ -141,7 +141,8 @@ function Columns({ terrain }: { terrain: Terrain }) {
 
 /** World units per foot of building height. Gentle, so houses read as texture. */
 const BUILDING_K = 0.005;
-const BUILDING = new THREE.Color("#e9e9ee");
+/** Bright so buildings read as white models on the dark terrain base. */
+const BUILDING = new THREE.Color("#ffffff").multiplyScalar(1.5);
 
 type BuildingBoxes = { stride: number; boxes: number[] };
 
