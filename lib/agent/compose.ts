@@ -1,19 +1,9 @@
 import type { AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
+import { againstStreet, formatClock, formatDay, formatFt, PHONE, phoneDigits, toPacificIso } from "../format";
 import type { Action, Brief, Facts, Research, Resource } from "../types";
-import {
-  againstStreet,
-  ESSENTIAL_RESOURCES,
-  fallbackActions,
-  fallbackBrief,
-  formatClock,
-  formatDay,
-  formatFt,
-  prepareBy,
-  toPacificIso,
-  wallSentence,
-} from "./fallback";
+import { ESSENTIAL_RESOURCES, fallbackActions, fallbackBrief, prepareBy, wallSentence } from "./fallback";
 import { claude } from "./model";
 import { DEFAULT_RANGE, dayAfter, rangeLabel, type DateRange } from "../range";
 
@@ -122,7 +112,6 @@ ${findings.length > 0 ? toData(findings) : "No local research is available. Give
 Write the briefing.`;
 }
 
-const PHONE = /\(?\b\d{3}\)?[-.\s]\s?\d{3}[-.\s]\d{4}\b/g;
 const LINK = /https?:\/\/|www\./i;
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 /** A height, with the first half of a range such as "7 to 9 ft". Skips the day in "Dec 24 and 8.1 ft". */
@@ -140,7 +129,6 @@ const UNCHECKABLE_HEIGHT = [
 ];
 
 const isInches = (unit: string) => /^(?:in|″)/i.test(unit);
-const digits = (text: string) => text.replace(/\D/g, "");
 const toNumber = (text: string) => Number(text.replaceAll(",", ""));
 
 /** Builds the checks that keep Claude to the numbers, phones and times we gave it. */
@@ -152,14 +140,14 @@ function createChecker(facts: Facts, research: Research) {
     (isInches(unit) ? allowedInches : allowedFeet).add(toNumber(value));
   }
   const allowedPhones = new Set(
-    (JSON.stringify([research, ESSENTIAL_RESOURCES]).match(PHONE) ?? []).map(digits),
+    (JSON.stringify([research, ESSENTIAL_RESOURCES]).match(PHONE) ?? []).map(phoneDigits),
   );
   const allowedTimes = new Set(tides.peaks.map((p) => formatClock(p.t)));
   const allowedDays = new Set(tides.peaks.map((p) => Number(p.t.slice(8, 10))));
 
   const isTextSupported = (text: string): boolean => {
     if (LINK.test(text) || UNCHECKABLE_HEIGHT.some((pattern) => pattern.test(text))) return false;
-    if (!(text.match(PHONE) ?? []).every((phone) => allowedPhones.has(digits(phone)))) return false;
+    if (!(text.match(PHONE) ?? []).every((phone) => allowedPhones.has(phoneDigits(phone)))) return false;
     return [...text.matchAll(HEIGHT)].every(([, rangeStart, value, unit]) => {
       const allowed = isInches(unit) ? allowedInches : allowedFeet;
       return [rangeStart, value].every((n) => n === undefined || allowed.has(toNumber(n)));

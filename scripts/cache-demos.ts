@@ -7,14 +7,11 @@ import { registerHooks } from "node:module";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cacheFilePath } from "@/lib/cache";
+import { DEMO_ADDRESSES } from "@/lib/demos";
 import { Briefing } from "@/lib/types";
 
-/** Must match the addresses the UI's demo chips send, or the cache is never used. */
-export const DEMO_ADDRESSES: readonly string[] = [
-  "123 Marine Ave, Newport Beach, CA 92662",
-  "600 E Balboa Blvd, Newport Beach, CA 92661",
-  "2900 Ocean Blvd, Corona del Mar, CA 92625",
-];
+/** The same addresses the UI's demo chips send, or the cache is never used. */
+export const DEMO_ADDRESS_LIST: readonly string[] = DEMO_ADDRESSES.map(({ address }) => address);
 
 /** A cited page and the text it has to back up, for checking by hand. */
 interface CitedLink {
@@ -112,7 +109,7 @@ async function main() {
   // Loaded here, not at the top, so the hook is in place first.
   const { buildBriefing } = await import("@/lib/briefing");
   const results = await cacheDemos({
-    addresses: DEMO_ADDRESSES,
+    addresses: DEMO_ADDRESS_LIST,
     build: buildBriefing,
     fileFor: (address) => cacheFilePath(address),
   });

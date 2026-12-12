@@ -14,7 +14,8 @@ export const STATION_ID = "9410580";
 const DATUMS_URL = `https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/${STATION_ID}/datums.json?units=english`;
 const PREDICTIONS_URL = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter";
 
-const unavailable = () =>
+/** The error for when NOAA tide data can't be fetched or read. */
+export const unavailable = () =>
   new BriefingError(
     "DATA_UNAVAILABLE",
     "NOAA tide predictions are unavailable right now. Please try again in a few minutes.",

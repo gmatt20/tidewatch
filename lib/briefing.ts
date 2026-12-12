@@ -1,7 +1,8 @@
 import { composeBrief } from "./agent/compose";
-import { fallbackBrief, toPacificIso } from "./agent/fallback";
+import { fallbackBrief } from "./agent/fallback";
 import { researchLocal } from "./agent/research";
 import { BriefingError } from "./errors";
+import { toPacificIso } from "./format";
 import { DEFAULT_RANGE, type DateRange } from "./range";
 import { assessRisk } from "./risk";
 import { getAlerts } from "./tools/alerts";

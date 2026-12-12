@@ -4,8 +4,7 @@
  * each day's peak.
  */
 import { Tides, type Offset, type Peak } from "../types";
-import { BriefingError } from "../errors";
-import { getMllwToNavd88Ft, getPredictionsMllw, STATION_ID, type Prediction } from "./datums";
+import { getMllwToNavd88Ft, getPredictionsMllw, STATION_ID, unavailable, type Prediction } from "./datums";
 import { getHarborOffset } from "./offset";
 import { DEFAULT_RANGE, noaaDay, type DateRange } from "../range";
 
@@ -66,10 +65,7 @@ export const getTides: (range?: DateRange) => Promise<Tides> = async (range = DE
     peaks: dailyPeaks(hilo).map((p) => peak(p.t, toNavd88(p.mllwFt), offset)),
   });
   if (!result.success) {
-    throw new BriefingError(
-      "DATA_UNAVAILABLE",
-      "NOAA tide predictions are unavailable right now. Please try again in a few minutes.",
-    );
+    throw unavailable();
   }
   return result.data;
 };

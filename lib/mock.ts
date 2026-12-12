@@ -4,6 +4,8 @@
  * The tide, offset and street numbers were measured on 2026-12-12. The seawall
  * height is a placeholder. In real briefings it is often null.
  */
+import { toPacificIso } from "./format";
+import { EL_NINO_PAGE, KING_TIDE_NOTICE } from "./sources";
 import type { Briefing, Peak } from "./types";
 
 const STREET_FT = 6.624;
@@ -42,10 +44,6 @@ const PREDICTED_FT = [
 
 const SERIES_START = Date.parse("2026-12-22T00:00:00-08:00");
 const HALF_HOUR_MS = 30 * 60 * 1000;
-const PACIFIC_OFFSET_MS = 8 * 60 * 60 * 1000;
-
-const toPacificIso = (ms: number) =>
-  new Date(ms - PACIFIC_OFFSET_MS).toISOString().replace(".000Z", "-08:00");
 
 const peak = (t: string, predictedFt: number): Peak => ({
   t,
@@ -55,15 +53,6 @@ const peak = (t: string, predictedFt: number): Peak => ({
 });
 
 const highestPeak = peak("2026-12-24T08:26:00-08:00", 6.989);
-
-const EL_NINO_PAGE = {
-  title: "El Niño and Coastal Flood Preparedness",
-  url: "https://www.newportbeachca.gov/trending/community-issues/el-ni-o",
-};
-const KING_TIDE_NOTICE = {
-  title: "City asks residents to prepare for higher king tides",
-  url: "https://www.newportbeachca.gov/Home/Components/News/News/44996/2720",
-};
 
 export const mockBriefing: Briefing = {
   location: {
