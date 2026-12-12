@@ -2,9 +2,9 @@ import type { Briefing, RiskLevel } from "@/lib/types";
 import { ft, marginPhrase, pacificTime } from "./format";
 
 const LEVEL: Record<RiskLevel, { label: string; className: string }> = {
-  high: { label: "High risk", className: "bg-risk-high/10 text-risk-high" },
-  watch: { label: "Watch", className: "bg-risk-watch/10 text-risk-watch" },
-  low: { label: "Low risk", className: "bg-risk-low/10 text-risk-low" },
+  high: { label: "High risk", className: "border-flood text-flood" },
+  watch: { label: "Watch", className: "border-mist text-mist" },
+  low: { label: "Low risk", className: "border-mist/40 text-ash" },
 };
 
 const wallLine = (wallOvertopped: boolean | null, heightFt: number | null) => {
@@ -19,24 +19,28 @@ export function RiskBadge({ briefing }: { briefing: Briefing }) {
   const level = LEVEL[risk.level];
 
   return (
-    <div className="rounded-md bg-lavender p-6 sm:p-8">
-      <span className={`inline-flex h-8 items-center gap-2 rounded-pill px-4 font-ui text-sm ${level.className}`}>
-        <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+    <div className="border border-mist/20 p-6 sm:p-10">
+      <span
+        className={`inline-flex h-8 items-center border px-3 font-display text-[10px] tracking-[0.19em] uppercase ${level.className}`}
+      >
         {level.label}
       </span>
 
-      <p className="mt-5 font-heading text-[clamp(1.75rem,4vw,2.625rem)] leading-[1.15] tracking-[0.42px]">
+      <p className="mt-6 font-display text-[clamp(1.4rem,3.4vw,2.4rem)] leading-[1.2] font-extralight tracking-[0.06em] uppercase">
         Peak water {marginPhrase(risk.marginFt)}
       </p>
-      <p className="mt-3 font-text text-lg leading-[1.35] text-ink-secondary">
-        About {ft(risk.peak.expectedFt)} expected on {pacificTime(risk.peak.t)}. {wallLine(risk.wallOvertopped, seawall.heightFt)}
+      <p className="mt-4 max-w-3xl text-lg leading-relaxed font-light text-ash">
+        About {ft(risk.peak.expectedFt)} expected on {pacificTime(risk.peak.t)}.{" "}
+        {wallLine(risk.wallOvertopped, seawall.heightFt)}
       </p>
 
       {risk.reasons.length > 0 && (
-        <ul className="mt-5 space-y-1.5 font-text text-ink-secondary">
+        <ul className="mt-6 space-y-2 border-t border-mist/15 pt-6 font-light text-ash">
           {risk.reasons.map((reason) => (
-            <li key={reason} className="flex gap-2">
-              <span aria-hidden="true">·</span>
+            <li key={reason} className="flex gap-3">
+              <span aria-hidden="true" className="text-mist/50">
+                —
+              </span>
               {reason}
             </li>
           ))}

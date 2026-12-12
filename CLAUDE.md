@@ -8,14 +8,13 @@ See README.md for what the app does, the project structure, and who owns what.
 
 ## Design
 
-Build all UI from `DESIGN.md` (adapted from awesome-design-md's Mercury reference):
+Build all UI from the "TideWatch art direction" note at the top of `DESIGN.md` (below its frontmatter). It overrides the Mercury analysis in the rest of that file:
 
-- Use its color, typography, spacing, and radius tokens exactly. Define them as CSS variables / Tailwind theme values.
-- One solid indigo (`primary`) button per view. Secondary actions are translucent pills.
-- Light font weights (body 360–400, UI 420, headings 480, never above 500). Use Inter in place of arcadia.
-- Separate cards with fill color, not borders or heavy shadows.
-- Night (`night`) hero, nav, and footer; light canvas for the briefing view.
-- Brand everything as TideWatch. Never use Mercury's name, logo, or copy.
+- Black void canvas. The UI is grayscale hairlines; only water (`water`, `water-deep`) and flooding (`flood`) carry color.
+- 0 px radius, 1 px hairline borders, ghost buttons, no shadows or glows on UI chrome.
+- Unbounded (`font-display`) uppercase with wide tracking for labels and headings; Inter (`font-sans`) at light weights for body text.
+- Inform through interaction: the 3D scenes and controls in `components/experience/` share one store (`store.tsx`). Read it in `useFrame` for 3D, and with `useExperience` for React UI.
+- Brand everything as TideWatch.
 
 ## Tavily
 

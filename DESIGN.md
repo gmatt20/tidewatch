@@ -317,7 +317,14 @@ components:
 
 ---
 
-> **TideWatch note:** this is the design reference for the TideWatch UI, taken from [voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md) (`design-md/mercury`). Use its tokens and rules with TideWatch's own name and branding, and use Inter at weights 350–480 in place of the proprietary arcadia fonts.
+> **TideWatch art direction (overrides everything below).** TideWatch is a dark "void gallery": a black canvas where the 3D scenes are the only source of color and light, framed by a skeletal grayscale UI. The Mercury analysis below is kept only for its spacing and type-scale ideas.
+>
+> - **Color:** UI uses only `void` #000, `carbon` #111, `mist` #f5f5f7 and `ash` #cfcfcf (white at any opacity is fine). The only accents are `water` #7dd3fc → `water-deep` #818cf8 for anything that depicts water, and `flood` #ff4d4d for water above a street or over a wall. Tokens live in `app/globals.css`.
+> - **Shape:** 0 px radius everywhere. 1 px hairline borders (white at 15–100%) for buttons, panels and dividers. No shadows, glows or blur on UI chrome; depth belongs to the 3D scenes.
+> - **Type:** Unbounded (`font-display`) for labels, headings and big numerals, uppercase with wide tracking (0.067em at display sizes up to 0.19em for small labels); headlines at weight 200. Inter (`font-sans`) at light weights for body copy.
+> - **Actions:** ghost buttons (transparent, 1 px white border, uppercase). Selected or hovered states invert to white fill with black text.
+> - **3D:** one luminous object per view, floating over a dark reflective floor, with glowing water as its brightest element.
+> - Inspired by the OHZI Interactive Studio site's look; brand everything as TideWatch and never reuse another site's name, logo or copy.
 
 
 ## Overview
