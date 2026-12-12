@@ -6,10 +6,10 @@ import { cacheFilePath, readCachedBriefing } from "@/lib/cache";
 import { BriefingError } from "@/lib/errors";
 import { mockBriefing } from "@/lib/mock";
 import type { Briefing } from "@/lib/types";
-import { cacheDemos, DEMO_ADDRESSES, describeResults } from "@/scripts/cache-demos";
+import { cacheDemos, DEMO_ADDRESS_LIST, describeResults } from "@/scripts/cache-demos";
 
-const ADDRESS = DEMO_ADDRESSES[0];
-const OTHER = DEMO_ADDRESSES[1];
+const ADDRESS = DEMO_ADDRESS_LIST[0];
+const OTHER = DEMO_ADDRESS_LIST[1];
 
 let dir: string;
 beforeEach(async () => {
@@ -28,10 +28,10 @@ const run = (build: (address: string) => Promise<Briefing>, addresses = [ADDRESS
   cacheDemos({ addresses, build, fileFor });
 
 test("saves a file the API can serve for every demo address", async () => {
-  const results = await run(async (address) => briefingFor(address), [...DEMO_ADDRESSES]);
+  const results = await run(async (address) => briefingFor(address), [...DEMO_ADDRESS_LIST]);
 
   expect(results.map((r) => r.saved)).toEqual([true, true, true]);
-  for (const address of DEMO_ADDRESSES) {
+  for (const address of DEMO_ADDRESS_LIST) {
     const served = await readCachedBriefing(address, dir);
     expect(served).toMatchObject({ cached: true, location: { input: address } });
   }

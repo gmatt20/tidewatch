@@ -9,7 +9,7 @@ import { Briefing } from "./types";
 const MAX_SLUG_LENGTH = 100;
 
 /** Where cached briefings live. Resolved per call so tests can move it. */
-export const defaultCacheDir = () => path.join(process.cwd(), "data", "cache");
+const defaultCacheDir = () => path.join(process.cwd(), "data", "cache");
 
 /**
  * The cache file name for an address: lowercase letters and digits joined by

@@ -1,22 +1,6 @@
+import { againstStreet, formatClock, formatDay, formatFt, toPacificIso } from "../format";
+import { BERM_NOTICE, EL_NINO_PAGE, FLOOD_STEPS, KING_TIDE_NOTICE } from "../sources";
 import type { Action, Brief, Facts, Peak, Resource } from "../types";
-
-// City guidance checked on 2026-12-12.
-const EL_NINO_PAGE = {
-  title: "City of Newport Beach: El Niño and coastal flood preparedness",
-  url: "https://www.newportbeachca.gov/trending/community-issues/el-ni-o",
-};
-const KING_TIDE_NOTICE = {
-  title: "City of Newport Beach: prepare for higher king tides",
-  url: "https://www.newportbeachca.gov/Home/Components/News/News/44996/2720",
-};
-const FLOOD_STEPS = {
-  title: "City of Newport Beach: king tide precautions",
-  url: "https://www.newportbeachca.gov/Home/Components/News/News/44958/2720",
-};
-const BERM_NOTICE = {
-  title: "City of Newport Beach: sand berms and closures",
-  url: "https://www.newportbeachca.gov/Home/Components/News/News/44932/2720",
-};
 
 export const ESSENTIAL_RESOURCES: Resource[] = [
   {
@@ -40,33 +24,6 @@ export const ESSENTIAL_RESOURCES: Resource[] = [
 ];
 
 const HOUR_MS = 60 * 60 * 1000;
-
-/** Formats a height or gap for residents, such as "8.1 ft". */
-export const formatFt = (ft: number) => `${(Math.round(ft * 10) / 10).toFixed(1)} ft`;
-
-/** Such as "about 1.5 ft above your street". */
-export function againstStreet(waterFt: number, streetFt: number): string {
-  const gap = formatFt(Math.abs(waterFt - streetFt));
-  if (gap === formatFt(0)) return "about level with your street";
-  return `about ${gap} ${waterFt > streetFt ? "above" : "below"} your street`;
-}
-
-const part = (date: Date, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", ...options })
-    .format(date)
-    .replace(" ", " ");
-
-/** Such as "Thursday, Dec 24". */
-export const formatDay = (iso: string) =>
-  part(new Date(iso), { weekday: "long", month: "short", day: "numeric" });
-
-/** Such as "8:26 AM". */
-export const formatClock = (iso: string) =>
-  part(new Date(iso), { hour: "numeric", minute: "2-digit" });
-
-/** ISO time in Pacific Standard Time, which covers every date this app handles. */
-export const toPacificIso = (ms: number) =>
-  new Date(ms - 8 * HOUR_MS).toISOString().replace(/\.\d{3}Z$/, "-08:00");
 
 /** Says what we know about the wall without letting anyone rely on it. */
 export const wallSentence = ({ seawall }: Facts) =>

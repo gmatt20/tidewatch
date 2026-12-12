@@ -1,7 +1,8 @@
 import { composeBrief } from "./agent/compose";
-import { fallbackBrief, toPacificIso } from "./agent/fallback";
+import { fallbackBrief } from "./agent/fallback";
 import { researchLocal } from "./agent/research";
 import { BriefingError } from "./errors";
+import { toPacificIso } from "./format";
 import { assessRisk } from "./risk";
 import { getAlerts } from "./tools/alerts";
 import { getStreetElevation } from "./tools/elevation";

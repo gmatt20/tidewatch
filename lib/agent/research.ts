@@ -2,8 +2,8 @@ import type { AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import { tavilyExtract, tavilySearch } from "@tavily/ai-sdk";
 import { generateText, Output, stepCountIs, tool, type LanguageModel, type Tool } from "ai";
 import { z } from "zod";
+import { PHONE, phoneDigits, toPacificIso } from "../format";
 import { Neighborhood, Research, type Resource, type Source } from "../types";
-import { toPacificIso } from "./fallback";
 import { claude } from "./model";
 
 const TIMEOUT_MS = 60_000;
@@ -127,9 +127,6 @@ interface Returned {
   phones: Set<string>;
 }
 
-const PHONE = /\(?\b\d{3}\)?[-.\s]\s?\d{3}[-.\s]\d{4}\b/g;
-const digits = (text: string) => text.replace(/\D/g, "");
-
 /** A street address, such as "1600 W. Balboa Blvd". Captures the number and the first word of the street. */
 const STREET =
   /\b(\d{1,5})\s+(?:(?:[NSEW]\.?|North|South|East|West)\s+)?([A-Z][\w']*)(?:\s+[A-Z][\w']*){0,2}\s+(?:Ave|Avenue|Blvd|Boulevard|St|Street|Rd|Road|Dr|Drive|Way|Ln|Lane|Pl|Place|Hwy|Highway|Pier)\b/g;
@@ -153,7 +150,7 @@ function collectReturned(toolResults: { toolName: string; output: unknown }[]): 
       if (!pages.has(key)) pages.set(key, { url, title: title?.trim() || new URL(url).hostname });
       const page = pages.get(key)!;
       texts.set(page.url, `${texts.get(page.url) ?? ""}\n${text ?? ""}`);
-      for (const phone of `${title ?? ""} ${text ?? ""}`.match(PHONE) ?? []) phones.add(digits(phone));
+      for (const phone of `${title ?? ""} ${text ?? ""}`.match(PHONE) ?? []) phones.add(phoneDigits(phone));
     }
   }
   return { pages, texts, phones };
@@ -167,7 +164,7 @@ function checkDraft(draft: Draft, { pages, texts, phones }: Returned): Research 
     const key = urlKey(url);
     return key ? pages.get(key) : undefined;
   };
-  const phonesKnown = (text: string) => (text.match(PHONE) ?? []).every((p) => phones.has(digits(p)));
+  const phonesKnown = (text: string) => (text.match(PHONE) ?? []).every((p) => phones.has(phoneDigits(p)));
   // Pickup sites change between events, so an address must be on the cited page itself.
   const streetsOnPage = (claim: string, page: Source) => {
     const known = new Set(streets(texts.get(page.url) ?? ""));
