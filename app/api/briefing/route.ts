@@ -7,6 +7,7 @@
 import { buildBriefing, checkAddress } from "@/lib/briefing";
 import { readCachedBriefing } from "@/lib/cache";
 import { BriefingError } from "@/lib/errors";
+import { isDefaultRange, parseRange, type DateRange } from "@/lib/range";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -22,25 +23,30 @@ function errorResponse({ code, message, status }: BriefingError) {
   return Response.json({ error: { code, message } }, { status });
 }
 
-/** The `address` field of a JSON body. Throws BAD_REQUEST for anything else. */
-async function readAddress(request: Request): Promise<string> {
+/**
+ * The `address` (and optional `start`/`end` YYYY-MM-DD tide window) of a JSON
+ * body. Throws BAD_REQUEST for anything else.
+ */
+async function readRequest(request: Request): Promise<{ address: string; range: DateRange }> {
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     throw new BriefingError("BAD_REQUEST", NEED_ADDRESS);
   }
-  const address = (body as { address?: unknown } | null)?.address;
+  const fields = body as { address?: unknown; start?: unknown; end?: unknown } | null;
+  const address = fields?.address;
   if (typeof address !== "string" || Array.isArray(body)) {
     throw new BriefingError("BAD_REQUEST", NEED_ADDRESS);
   }
-  return checkAddress(address);
+  return { address: checkAddress(address), range: parseRange(fields?.start, fields?.end) };
 }
 
 export async function POST(request: Request) {
   try {
-    const address = await readAddress(request);
-    if (new URL(request.url).searchParams.get("cached") === "1") {
+    const { address, range } = await readRequest(request);
+    // Cached briefings were built for the default window only.
+    if (new URL(request.url).searchParams.get("cached") === "1" && isDefaultRange(range)) {
       const cached = await readCachedBriefing(address);
       if (cached) {
         console.info("[briefing] served from cache");
@@ -48,7 +54,7 @@ export async function POST(request: Request) {
       }
       console.info("[briefing] no cached briefing, running live");
     }
-    return Response.json(await buildBriefing(address));
+    return Response.json(await buildBriefing(address, range));
   } catch (error) {
     if (error instanceof BriefingError) return errorResponse(error);
     // Log only the class: messages from zod or a library can hold the address.

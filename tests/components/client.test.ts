@@ -14,10 +14,10 @@ describe("fetchBriefing", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("falls back to the mock while the API returns 501", async () => {
+  it("reports a 501 as an error instead of showing sample data", async () => {
     respond(501, { error: { code: "NOT_IMPLEMENTED", message: "Not ready." } });
     const result = await fetchBriefing("123 Marine Ave");
-    expect(result).toEqual({ ok: true, briefing: mockBriefing, mock: true });
+    expect(result).toEqual({ ok: false, code: "NOT_IMPLEMENTED", message: "Not ready." });
   });
 
   it("returns a valid briefing from the API", async () => {

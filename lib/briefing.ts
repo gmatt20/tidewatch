@@ -3,6 +3,7 @@ import { fallbackBrief } from "./agent/fallback";
 import { researchLocal } from "./agent/research";
 import { BriefingError } from "./errors";
 import { toPacificIso } from "./format";
+import { DEFAULT_RANGE, type DateRange } from "./range";
 import { assessRisk } from "./risk";
 import { getAlerts } from "./tools/alerts";
 import { getStreetElevation } from "./tools/elevation";
@@ -72,8 +73,11 @@ export function checkAddress(address: string): string {
   return input;
 }
 
-/** Runs every step for one address. Throws BriefingError. */
-export const buildBriefing: (address: string) => Promise<Briefing> = async (address) => {
+/** Runs every step for one address and tide window. Throws BriefingError. */
+export const buildBriefing: (address: string, range?: DateRange) => Promise<Briefing> = async (
+  address,
+  range = DEFAULT_RANGE,
+) => {
   const start = performance.now();
   const input = checkAddress(address);
   const gaps = new Set<Gap>();
@@ -83,9 +87,9 @@ export const buildBriefing: (address: string) => Promise<Briefing> = async (addr
   // Research needs only the neighborhood, so it runs while the slow elevation lookup does.
   const [elevation, tides, alerts, research] = await Promise.all([
     required("elevation", () => getStreetElevation(location.lat, location.lon)),
-    required("tides", () => getTides()),
+    required("tides", () => getTides(range)),
     optional("alerts", "alerts", gaps, () => getAlerts(location.lat, location.lon), []),
-    optional("research", "research", gaps, () => researchLocal(location.neighborhood, new Date()), NO_RESEARCH),
+    optional("research", "research", gaps, () => researchLocal(location.neighborhood, new Date(), { range }), NO_RESEARCH),
   ]);
   if (tides.offset.basis === "fallback") gaps.add("offset");
 
@@ -93,7 +97,7 @@ export const buildBriefing: (address: string) => Promise<Briefing> = async (addr
   const risk = assessRisk(elevation, tides, seawall);
   const facts: Facts = { location, elevation, seawall, tides, risk, alerts };
 
-  const written = await optional<Brief | null>("brief", "brief", gaps, () => composeBrief(facts, research), null);
+  const written = await optional<Brief | null>("brief", "brief", gaps, () => composeBrief(facts, research, { range }), null);
   const brief = written ?? fallbackBrief(facts);
 
   const briefing = Briefing.parse({

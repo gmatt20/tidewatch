@@ -1,4 +1,5 @@
 import { mockBriefing } from "@/lib/mock";
+import { isDefaultRange, type DateRange } from "@/lib/range";
 import { Briefing } from "@/lib/types";
 
 export type BriefingResult =
@@ -8,12 +9,16 @@ export type BriefingResult =
 const GENERIC_ERROR = "Something went wrong building your briefing. Please try again.";
 
 /**
- * Calls the briefing API. Falls back to the MOCK briefing when the API isn't
- * built yet (501) or when `mock` is set, so the UI works before the backend.
+ * Calls the briefing API, which is the source of truth. `mock` (from `?mock=1`)
+ * returns the MOCK briefing without calling it, for UI work only.
  */
 export async function fetchBriefing(
   address: string,
-  { cached = false, mock = false }: { cached?: boolean; mock?: boolean } = {},
+  {
+    cached = false,
+    mock = false,
+    range,
+  }: { cached?: boolean; mock?: boolean; /** Omitted or default: the Christmas-week king tides. */ range?: DateRange } = {},
 ): Promise<BriefingResult> {
   if (mock) return { ok: true, briefing: mockBriefing, mock: true };
 
@@ -22,7 +27,7 @@ export async function fetchBriefing(
     res = await fetch(`/api/briefing${cached ? "?cached=1" : ""}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address }),
+      body: JSON.stringify(range && !isDefaultRange(range) ? { address, ...range } : { address }),
     });
   } catch {
     return {
@@ -31,8 +36,6 @@ export async function fetchBriefing(
       message: "We couldn't reach TideWatch. Check your connection and try again.",
     };
   }
-
-  if (res.status === 501) return { ok: true, briefing: mockBriefing, mock: true };
 
   const body: unknown = await res.json().catch(() => null);
 

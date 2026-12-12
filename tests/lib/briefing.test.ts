@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { DEFAULT_RANGE } from "@/lib/range";
 import { fallbackBrief } from "@/lib/agent/fallback";
 import { buildBriefing } from "@/lib/briefing";
 import { BriefingError } from "@/lib/errors";
@@ -88,7 +89,9 @@ describe("buildBriefing", () => {
   test("writes the brief from the computed facts and the research", async () => {
     const briefing = await buildBriefing(ADDRESS);
     const { location, elevation, seawall, tides, risk, alerts } = briefing;
-    expect(steps.compose).toHaveBeenCalledWith({ location, elevation, seawall, tides, risk, alerts }, RESEARCH);
+    expect(steps.compose).toHaveBeenCalledWith({ location, elevation, seawall, tides, risk, alerts }, RESEARCH, {
+      range: DEFAULT_RANGE,
+    });
   });
 
   test("starts elevation, tides, alerts and research together", async () => {
@@ -131,7 +134,7 @@ describe("buildBriefing", () => {
       steps.research.mockRejectedValue(new Error("Tavily is down"));
       const briefing = await buildBriefing(ADDRESS);
       expect(briefing.degraded).toEqual(["research"]);
-      expect(steps.compose).toHaveBeenCalledWith(expect.anything(), NO_RESEARCH);
+      expect(steps.compose).toHaveBeenCalledWith(expect.anything(), NO_RESEARCH, { range: DEFAULT_RANGE });
       expect(briefing.summary).toBe(BRIEF.summary);
     });
 

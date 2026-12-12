@@ -49,13 +49,13 @@ const SEA_FT = 2.6;
 export const heightOf = (ft: number) => {
   const f = Math.max(FLOOR_FT, ft) - FLOOR_FT;
   const band = 20 - FLOOR_FT;
-  return f <= band ? f * 0.035 : band * 0.035 + (f - band) * 0.006;
+  return f <= band ? f * 0.035 : band * 0.035 + (f - band) * 0.0025;
 };
 
 const COLOR = {
   seabed: new THREE.Color("#0b1d3a"),
-  land: new THREE.Color("#d9d9de"),
-  landLow: new THREE.Color("#6b6b74"),
+  land: new THREE.Color("#2b2b32"),
+  landLow: new THREE.Color("#141418"),
   flood: new THREE.Color("#ff4d4d").multiplyScalar(2.2),
 };
 
@@ -140,8 +140,9 @@ function Columns({ terrain }: { terrain: Terrain }) {
 }
 
 /** World units per foot of building height. Gentle, so houses read as texture. */
-const BUILDING_K = 0.012;
-const BUILDING = new THREE.Color("#e9e9ee");
+const BUILDING_K = 0.005;
+/** Bright so buildings read as white models on the dark terrain base. */
+const BUILDING = new THREE.Color("#ffffff").multiplyScalar(1.5);
 
 type BuildingBoxes = { stride: number; boxes: number[] };
 
@@ -282,6 +283,10 @@ const place = (terrain: Terrain, markers: CityMarker[]): Placed[] =>
     return { ...m, position: [x, heightOf(ft), z] };
   });
 
+/** Landing framing: close enough that the city fills the screen edge to edge. */
+const LOCKED_CAMERA: [number, number, number] = [-1.2, 8.6, 8.2];
+const LOCKED_TARGET: [number, number, number] = [0.2, 0, 0.9];
+
 /** Eases the orbit target and camera distance toward the focused marker. */
 function CameraRig({ focus }: { focus: [number, number, number] | null }) {
   const goal = useMemo(
@@ -304,7 +309,7 @@ function CameraRig({ focus }: { focus: [number, number, number] | null }) {
     target.y = THREE.MathUtils.damp(target.y, goal.y, 2.5, dt);
     target.z = THREE.MathUtils.damp(target.z, goal.z, 2.5, dt);
     camera.position.add(target.clone().sub(before));
-    const want = focus ? 7 : 15;
+    const want = focus ? 8 : 24;
     const offset = camera.position.clone().sub(target);
     const dist = THREE.MathUtils.damp(offset.length(), want, 2, dt);
     camera.position.copy(target).add(offset.setLength(dist));
@@ -321,20 +326,15 @@ function Scene({
   placed,
   focusId,
   registry,
+  locked,
 }: {
   terrain: Terrain;
   buildings: BuildingBoxes | null;
   placed: Placed[];
   focusId: string | null;
   registry: RefObject<CalloutRegistry>;
+  locked: boolean;
 }) {
-  const reducedMotion = useMemo(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
-  const [interacting, setInteracting] = useState(false);
   const w = terrain.cols * CELL;
   const d = terrain.rows * CELL;
 
@@ -359,7 +359,7 @@ function Scene({
   return (
     <>
       <color attach="background" args={["#000000"]} />
-      <fog attach="fog" args={["#000000", 14, 34]} />
+      <fog attach="fog" args={["#000000", 22, 55]} />
       <ambientLight intensity={0.35} />
       <directionalLight
         position={[-6, 10, 6]}
@@ -407,16 +407,15 @@ function Scene({
 
       <OrbitControls
         makeDefault
+        enabled={!locked}
+        target={locked ? LOCKED_TARGET : undefined}
         enablePan={false}
         minDistance={3}
-        maxDistance={22}
+        maxDistance={40}
         minPolarAngle={0.35}
         maxPolarAngle={1.25}
-        autoRotate={!reducedMotion && !interacting && !focusId}
-        autoRotateSpeed={0.35}
-        onStart={() => setInteracting(true)}
       />
-      <CameraRig focus={focus} />
+      {!locked && <CameraRig focus={focus} />}
       <CalloutProjector anchors={anchors} registry={registry} />
     </>
   );
@@ -426,9 +425,12 @@ function Scene({
 export default function CityScene({
   markers,
   focusId,
+  locked = false,
 }: {
   markers: CityMarker[];
   focusId: string | null;
+  /** Fixed camera: no orbiting and no flying to the focused marker. */
+  locked?: boolean;
 }) {
   const [terrain, setTerrain] = useState<Terrain | null>(null);
   const [buildings, setBuildings] = useState<BuildingBoxes | null>(null);
@@ -473,7 +475,7 @@ export default function CityScene({
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [-4, 7, 12], fov: 38, near: 0.1, far: 200 }}
+        camera={{ position: locked ? LOCKED_CAMERA : [-6, 16, 20], fov: 38, near: 0.1, far: 200 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         {terrain && (
@@ -483,10 +485,12 @@ export default function CityScene({
             placed={placed}
             focusId={focusId}
             registry={registry}
+            locked={locked}
           />
         )}
       </Canvas>
-      <CalloutLayer callouts={callouts} registry={registry} />
+      {/* The landing keeps its pins as light beams only, so labels never cover the headline. */}
+      <CalloutLayer callouts={locked ? [] : callouts} registry={registry} />
     </div>
   );
 }

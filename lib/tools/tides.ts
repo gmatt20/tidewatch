@@ -1,13 +1,13 @@
 /**
- * King tide predictions for Dec 22-26, 2026 at Newport Bay Entrance, in feet
- * NAVD88, with the harbor offset applied to each day's peak.
+ * Tide predictions for a date window (default: the Dec 22-26, 2026 king tides)
+ * at Newport Bay Entrance, in feet NAVD88, with the harbor offset applied to
+ * each day's peak.
  */
 import { Tides, type Offset, type Peak } from "../types";
 import { getMllwToNavd88Ft, getPredictionsMllw, STATION_ID, unavailable, type Prediction } from "./datums";
 import { getHarborOffset } from "./offset";
+import { DEFAULT_RANGE, noaaDay, type DateRange } from "../range";
 
-const BEGIN = "20261222";
-const END = "20261226";
 const CACHE_MS = 6 * 60 * 60_000;
 
 interface Predictions {
@@ -16,37 +16,42 @@ interface Predictions {
   hilo: Prediction[];
 }
 
-let cached: { at: number; predictions: Promise<Predictions> } | null = null;
+type Entry = { at: number; predictions: Promise<Predictions> };
+const cache = new Map<string, Entry>();
 
 /** Forget the cached predictions. For tests. */
 export function clearTidesCache() {
-  cached = null;
+  cache.clear();
 }
 
-/** Datums and predictions change slowly: fetch them at most every 6 hours. */
-function getPredictions(): Promise<Predictions> {
+/** Datums and predictions change slowly: fetch each window at most every 6 hours. */
+function getPredictions(range: DateRange): Promise<Predictions> {
+  const key = `${range.start}/${range.end}`;
   const now = Date.now();
+  const cached = cache.get(key);
   if (cached && now - cached.at < CACHE_MS) return cached.predictions;
-  const entry = {
+  const begin = noaaDay(range.start);
+  const end = noaaDay(range.end);
+  const entry: Entry = {
     at: now,
     predictions: Promise.all([
       getMllwToNavd88Ft(),
-      getPredictionsMllw(BEGIN, END, "6"),
-      getPredictionsMllw(BEGIN, END, "hilo"),
+      getPredictionsMllw(begin, end, "6"),
+      getPredictionsMllw(begin, end, "hilo"),
     ]).then(([mllwToNavd88Ft, series, hilo]) => ({ mllwToNavd88Ft, series, hilo })),
   };
-  cached = entry;
+  cache.set(key, entry);
   entry.predictions.catch(() => {
-    if (cached === entry) cached = null;
+    if (cache.get(key) === entry) cache.delete(key);
   });
   return entry.predictions;
 }
 
-/** Dec 22-26 predictions with the harbor offset applied to each daily peak. */
-export const getTides: () => Promise<Tides> = async () => {
+/** Predictions for `range` with the harbor offset applied to each daily peak. */
+export const getTides: (range?: DateRange) => Promise<Tides> = async (range = DEFAULT_RANGE) => {
   // The offset never throws; it falls back to a fixed value instead.
   const [{ mllwToNavd88Ft, series, hilo }, offset] = await Promise.all([
-    getPredictions(),
+    getPredictions(range),
     getHarborOffset(),
   ]);
   const toNavd88 = (mllwFt: number) => mllwFt + mllwToNavd88Ft;
