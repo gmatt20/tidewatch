@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
+import { hasClaudeKey } from "@/lib/agent/model";
 import { ALLOWED_DOMAINS, researchLocal } from "@/lib/agent/research";
 import { Research } from "@/lib/types";
 
-const hasKeys = !!process.env.ANTHROPIC_API_KEY && !!process.env.TAVILY_API_KEY;
+const hasKeys = hasClaudeKey() && !!process.env.TAVILY_API_KEY;
 
 test.skipIf(!hasKeys)("finds at least 3 sourced findings for Balboa Island", async () => {
   const started = Date.now();

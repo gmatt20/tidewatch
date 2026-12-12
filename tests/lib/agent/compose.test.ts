@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { composeBrief } from "@/lib/agent/compose";
 import { fallbackBrief } from "@/lib/agent/fallback";
 import { Brief, type Research } from "@/lib/types";
-import { islandFacts, NOW } from "./facts";
+import { factsFor, islandFacts, NOW } from "./facts";
 
 const SANDBAG_PAGE = {
   title: "City sandbag page",
@@ -185,9 +185,37 @@ describe("composeBrief", () => {
       ["in another time zone", "2026-12-22T01:00:00Z", "2026-12-21T17:00:00-08:00"],
     ])("handles a deadline that is %s", async (_name, deadline, expected) => {
       const brief = await compose({
-        actions: [action("sandbags", { deadline }), ...FOUR_ACTIONS.slice(1)],
+        actions: [action("travel", { deadline }), ...FOUR_ACTIONS.slice(1)],
       });
-      expect(brief.actions.find((a) => a.title === "Do sandbags")?.deadline).toBe(expected);
+      expect(brief.actions.find((a) => a.title === "Do travel")?.deadline).toBe(expected);
+    });
+
+    describe("when water first reaches the street on Dec 23", () => {
+      // Like 600 E Balboa Blvd: the Dec 23 peak is above the street, the Dec 22 peak is not.
+      const facts = factsFor(8.03, "high");
+      const deadlineFor = async (topic: string, deadline: string) => {
+        const actions = [action(topic, { title: "Checked", deadline }), ...FOUR_ACTIONS];
+        const brief = await composeBrief(facts, research, { model: modelReplying({ actions }), now: NOW });
+        return brief.actions.find((a) => a.title === "Checked")?.deadline;
+      };
+
+      test.each(["sandbags", "seawall", "vehicles", "other"])("moves a late %s deadline to the evening before", async (topic) => {
+        expect(await deadlineFor(topic, "2026-12-23T18:00:00-08:00")).toBe("2026-12-22T21:00:00-08:00");
+      });
+
+      test("keeps a deadline that is early enough", async () => {
+        expect(await deadlineFor("sandbags", "2026-12-22T17:00:00-08:00")).toBe("2026-12-22T17:00:00-08:00");
+      });
+
+      test("leaves advice for the tide days alone", async () => {
+        expect(await deadlineFor("travel", "2026-12-24T07:00:00-08:00")).toBe("2026-12-24T07:00:00-08:00");
+      });
+
+      test("tells Claude when preparation has to be finished", async () => {
+        const model = modelReplying({});
+        await composeBrief(facts, research, { model, now: NOW });
+        expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain("Tuesday, Dec 22 at 9:00 PM");
+      });
     });
 
     test("sorts by deadline with open-ended actions last", async () => {

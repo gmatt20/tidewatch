@@ -102,6 +102,8 @@ const finding = (sourceUrl: string, change: object = {}) => ({
   eventDate: null,
   ...change,
 });
+/** Supported by the recorded El Niño page, which is cut off before its sandbag section. */
+const TIDE_CLAIM = { topic: "guidance", claim: "Unusually high tides are expected in December 2026." };
 const resource = (url: string, change: object = {}) => ({
   name: "Corporation Yard",
   detail: "Free prefilled sandbags",
@@ -178,11 +180,42 @@ describe("researchLocal: sources", () => {
   test("accepts URLs that came from an extract", async () => {
     const { research } = await run([
       { calls: [{ tool: "extract", input: { urls: [EL_NINO] } }] },
-      { final: { findings: [finding(EL_NINO)], resources: [] } },
+      { final: { findings: [finding(EL_NINO, TIDE_CLAIM)], resources: [] } },
     ]);
     expect(research.sources).toEqual([
       { title: "El Niño and Coastal Flood Preparedness | City of Newport Beach", url: EL_NINO },
     ]);
+  });
+
+  test("drops a finding with a street address its own page doesn't have, even if another page does", async () => {
+    const page = (url: string, content: string) => ({ url, title: "Page", content });
+    const tavily = fakeTavily();
+    tavily.tools.search = tool({
+      description: "Search the web",
+      inputSchema: z.object({ query: z.string() }),
+      execute: async () => ({
+        results: [
+          page(EL_NINO, "Corporation Yard, 592 Superior Ave. Lifeguard Headquarters, 70 Newport Pier."),
+          page(CBS_EMERGENCY, "Corporation Yard, 592 Superior Ave. Marina Park, 1600 W. Balboa Blvd."),
+        ],
+      }),
+    });
+    const mixed = "Sandbags are at 592 Superior Ave and Marina Park (1600 W. Balboa Blvd.).";
+    const right = "Sandbags are at 592 Superior Avenue. Empty ones are at 70 Newport Pier.";
+
+    const { research } = await run(
+      searchThen({
+        findings: [
+          finding(EL_NINO, { claim: mixed }),
+          finding(EL_NINO, { claim: right }),
+          finding(CBS_EMERGENCY, { claim: mixed.replace("W. Balboa", "West Balboa") }),
+        ],
+        resources: [],
+      }),
+      tavily,
+    );
+
+    expect(research.findings.map((f) => f.claim)).toEqual([right, mixed.replace("W. Balboa", "West Balboa")]);
   });
 
   test("drops a result from a site outside the allowed list, even if a tool returned it", async () => {
@@ -208,7 +241,7 @@ describe("researchLocal: Tavily tools", () => {
     const { research } = await run(
       [
         { calls: [{ tool: "extract", input: { urls: ["https://evil.example.com/page", EL_NINO] } }] },
-        { final: { findings: [finding("https://evil.example.com/page"), finding(EL_NINO)], resources: [] } },
+        { final: { findings: [finding("https://evil.example.com/page"), finding(EL_NINO, TIDE_CLAIM)], resources: [] } },
       ],
       tavily,
     );

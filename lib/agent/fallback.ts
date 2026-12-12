@@ -88,6 +88,16 @@ function nextThreat({ elevation, tides, risk }: Facts, now: Date): Peak | undefi
   return threats.find((peak) => eveningBefore(peak, 17) > now.getTime());
 }
 
+/**
+ * A given hour on the evening before water could next reach the street, or null
+ * when that can't be prepared for or isn't expected.
+ */
+export function prepareBy(facts: Facts, now: Date, hour: number): string | null {
+  if (facts.risk.level === "low") return null;
+  const threat = nextThreat(facts, now);
+  return threat ? toPacificIso(eveningBefore(threat, hour)) : null;
+}
+
 function summarize(facts: Facts): string {
   const { elevation, risk } = facts;
   const { peak, level } = risk;
@@ -139,8 +149,7 @@ export function fallbackActions(facts: Facts, now: Date): Action[] {
     ];
   }
 
-  const threat = nextThreat(facts, now);
-  const by = (hour: number) => (threat ? toPacificIso(eveningBefore(threat, hour)) : null);
+  const by = (hour: number) => prepareBy(facts, now, hour);
   return [
     {
       id: "sandbags",
