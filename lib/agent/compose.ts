@@ -1,4 +1,4 @@
-import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
+import type { AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 import type { Action, Brief, Facts, Research, Resource } from "../types";
@@ -13,6 +13,7 @@ import {
   toPacificIso,
   wallSentence,
 } from "./fallback";
+import { claude } from "./model";
 
 const TIMEOUT_MS = 45_000;
 const MIN_ACTIONS = 3;
@@ -241,7 +242,7 @@ export async function composeBrief(
   research: Research,
   options: ComposeOptions = {},
 ): Promise<Brief> {
-  const { model = anthropic("claude-sonnet-5-5"), now = new Date(), timeoutMs = TIMEOUT_MS } = options;
+  const { model = claude(), now = new Date(), timeoutMs = TIMEOUT_MS } = options;
   const result = await generateText({
     model,
     system: SYSTEM,

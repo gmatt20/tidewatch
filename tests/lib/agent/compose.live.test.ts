@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { composeBrief } from "@/lib/agent/compose";
 import { fallbackBrief } from "@/lib/agent/fallback";
+import { hasClaudeKey } from "@/lib/agent/model";
 import { factsFor, islandFacts } from "./facts";
 
 const SOURCE = {
@@ -18,7 +19,7 @@ const research = {
   resources: [],
 };
 
-test.skipIf(!process.env.ANTHROPIC_API_KEY).each([
+test.skipIf(!hasClaudeKey()).each([
   ["high", islandFacts()],
   ["watch", factsFor(8.5, "watch")],
   ["low", factsFor(67.56, "low")],

@@ -1,9 +1,10 @@
-import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
+import type { AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import { tavilyExtract, tavilySearch } from "@tavily/ai-sdk";
 import { generateText, Output, stepCountIs, tool, type LanguageModel, type Tool } from "ai";
 import { z } from "zod";
 import { Neighborhood, Research, type Resource, type Source } from "../types";
 import { toPacificIso } from "./fallback";
+import { claude } from "./model";
 
 const TIMEOUT_MS = 60_000;
 const MAX_STEPS = 8;
@@ -239,7 +240,7 @@ export async function researchLocal(
   const cached = cache.get(neighborhood);
   if (cached && cached.expires > Date.now()) return cached.research;
 
-  const { model = anthropic("claude-sonnet-5-5"), timeoutMs = TIMEOUT_MS } = options;
+  const { model = claude(), timeoutMs = TIMEOUT_MS } = options;
   const { search, extract } = options.tools ?? defaultTools();
 
   const result = await generateText({

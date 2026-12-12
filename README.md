@@ -49,7 +49,7 @@ All heights are feet NAVD88.
 ## Tech stack
 
 - **Next.js** (App Router, TypeScript, Tailwind)
-- **Vercel AI SDK v6** (`ai`) + `@ai-sdk/anthropic` (Claude Sonnet 5.5). Stay on v6: `@tavily/ai-sdk` does not support v7.
+- **Vercel AI SDK v6** (`ai`) + `@ai-sdk/anthropic` (Claude, through UCI's ZotGPT Gateway or directly). Stay on v6: `@tavily/ai-sdk` does not support v7.
 - **`@tavily/ai-sdk`** for web search and extraction
 - **zod** for the shared `Briefing` contract
 - **three**, `@react-three/fiber`, `@react-three/drei` for the 3D scene
@@ -113,7 +113,9 @@ Restart Claude Code afterwards so it loads the skills.
 
 | Variable | Purpose |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Claude API access |
+| `ZOTGPT_API_KEY` | Claude through UCI's [ZotGPT Gateway](https://zotgpt.uci.edu/services/gateway/). Used first if set |
+| `ZOTGPT_MODEL` | Optional. Another Claude model from the gateway's Model Catalog (default: Claude Sonnet 5) |
+| `ANTHROPIC_API_KEY` | Claude directly from Anthropic (Claude Sonnet 5.5), if there is no ZotGPT key |
 | `TAVILY_API_KEY` | Tavily search/extract |
 
 ### API
@@ -132,7 +134,7 @@ If Tavily or Claude fails, the route still returns the computed tide and elevati
 ### Demo cache
 
 ```bash
-npm run cache:demos   # needs both API keys in .env.local
+npm run cache:demos   # needs a Claude key and the Tavily key in .env.local
 ```
 
 This builds a live briefing for each of the three demo addresses and saves it in `data/cache/`. A briefing with missing parts is not saved, so the last good file stays. Run it again on the morning of the demo, then open every link it prints and check that the page supports the text.
