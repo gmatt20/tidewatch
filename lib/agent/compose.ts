@@ -10,6 +10,7 @@ import {
   formatClock,
   formatDay,
   formatFt,
+  prepareBy,
   toPacificIso,
   wallSentence,
 } from "./fallback";
@@ -20,6 +21,10 @@ const MIN_ACTIONS = 3;
 const TOP_UP_TO = 4;
 const MAX_ACTIONS = 7;
 const MAX_RESOURCES = 6;
+/** Preparation has to be finished by this hour on the evening before the tide. */
+const PREPARE_BY_HOUR = 21;
+/** Advice for the tide days themselves. Every other topic is preparation. */
+const TIDE_DAY_TOPICS = ["alerts", "travel", "beach"];
 /** The end of Dec 26, when the king tides are over. */
 const LAST_DEADLINE = Date.parse("2026-12-27T00:00:00-08:00");
 
@@ -54,9 +59,9 @@ Summary:
 
 Actions:
 - 4 to 7 useful steps that fit the risk level. Someone at "low" risk does not need sandbags.
-- Give a deadline when timing matters. Preparation should be finished the evening before the tide.
-- Put local details, such as places, phone numbers, limits and closures, in an action only when a research finding supports them, and list that finding's URL in sourceUrls.
-- Some findings describe earlier storms. Don't present old closures or events as current.
+- Give a deadline when timing matters. If the facts have finishPreparingBy, every preparation deadline must be at or before it.
+- Put local details, such as places, phone numbers, limits and closures, in an action only when a research finding supports them, and list that finding's URL in sourceUrls. If a finding comes with a limit or warning, keep it.
+- Some findings describe earlier storms. Don't present old closures, sandbag sites or events as current.
 
 Numbers:
 - Use heights exactly as written in the facts, in the same units, each only for what its label says. Do not round, convert, add or estimate.
@@ -88,12 +93,16 @@ function describeHeights(facts: Facts) {
 }
 
 /** The facts Claude may use. Leaves out the address, ZIP and coordinates. */
-const describeFacts = (facts: Facts) => ({
-  neighborhood: facts.location.neighborhood,
-  riskLevel: facts.risk.level,
-  ...describeHeights(facts),
-  activeWeatherAlerts: facts.alerts.map(({ event, headline }) => ({ event, headline })),
-});
+function describeFacts(facts: Facts, now: Date) {
+  const deadline = prepareBy(facts, now, PREPARE_BY_HOUR);
+  return {
+    neighborhood: facts.location.neighborhood,
+    riskLevel: facts.risk.level,
+    ...describeHeights(facts),
+    ...(deadline && { finishPreparingBy: `${formatDay(deadline)} at ${formatClock(deadline)}` }),
+    activeWeatherAlerts: facts.alerts.map(({ event, headline }) => ({ event, headline })),
+  };
+}
 
 /** JSON that can't close the tags around it. */
 const toData = (value: unknown) => JSON.stringify(value, null, 1).replaceAll("<", "\\u003c");
@@ -102,7 +111,7 @@ function buildPrompt(facts: Facts, { findings }: Research, now: Date): string {
   return `Right now it is ${toPacificIso(now.getTime())}.
 
 <facts>
-${toData(describeFacts(facts))}
+${toData(describeFacts(facts, now))}
 </facts>
 
 <research>
@@ -191,6 +200,12 @@ function checkActions(
 ): Action[] {
   const topics: string[] = [];
   const actions: Action[] = [];
+  const latest = prepareBy(facts, now, PREPARE_BY_HOUR);
+  const deadlineFor = (topic: string, draft: string | null) => {
+    const deadline = checkDeadline(draft, now);
+    if (!deadline || !latest || TIDE_DAY_TOPICS.includes(topic)) return deadline;
+    return Date.parse(deadline) > Date.parse(latest) ? latest : deadline;
+  };
 
   for (const { topic, title, detail, deadline, sourceUrls } of drafts) {
     const cited = sources.filter(({ url }) => sourceUrls.includes(url));
@@ -203,7 +218,7 @@ function checkActions(
       id: count === 1 ? topic : `${topic}-${count}`,
       title,
       detail,
-      deadline: checkDeadline(deadline, now),
+      deadline: deadlineFor(topic, deadline),
       sources: cited,
     });
   }
