@@ -109,7 +109,11 @@ export default function Home() {
             key={`${done.briefing.generatedAt}-${done.briefing.location.matchedAddress}`}
             briefing={done.briefing}
           >
-            <BriefingView briefing={done.briefing} mock={done.mock} />
+            <BriefingView
+              briefing={done.briefing}
+              mock={done.mock}
+              blockId={done.mock ? "balboa-island" : (done.demoId ?? null)}
+            />
           </ExperienceProvider>
         )}
         {state.status === "error" && (
