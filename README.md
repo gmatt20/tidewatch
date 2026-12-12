@@ -13,12 +13,30 @@ Built in one day at **Claude x Tavily Build Day** for the **"Ready for Anything"
 1. **Locate:** geocode the address (US Census Geocoder, Nominatim as fallback).
 2. **Measure:** get the street's ground elevation in NAVD88 feet from USGS EPQS.
 3. **Predict:** fetch NOAA tide predictions (6-minute and high/low) for Newport Bay Entrance, then convert MLLW to NAVD88 using NOAA's published station datums. The offset is looked up, not hardcoded.
-4. **Compare:** check every peak against the street elevation and the approximate seawall height, then assign a risk level:
-   - `high`: a peak tide reaches or exceeds the street or wall
-   - `watch`: a peak comes within 1 ft
-   - `low`: everything else
-5. **Research:** Claude, using Tavily search and extract, looks for current sandbag locations, closures, city king-tide guidance, and neighborhood-specific news on trusted sources (newportbeachca.gov, weather.gov, ocalerts.org, local news).
-6. **Brief:** Claude writes a summary, an action checklist with deadlines and sources, and a list of resources. The output is validated against a shared zod schema. **All numbers come from our computed data, never from the model.**
+4. **Adjust:** add how far Newport Harbor has been running above predictions. This gives an *expected* and a *worst-case* height for each day's peak (see [Water levels and risk](#water-levels-and-risk)).
+5. **Compare:** check the highest expected peak against the street and assign a risk level of `high`, `watch` or `low`.
+6. **Research:** Claude, using Tavily search and extract, looks for current sandbag locations, closures, city king-tide guidance, and neighborhood-specific news on trusted sources (newportbeachca.gov, weather.gov, ocalerts.org, local news).
+7. **Brief:** Claude writes a summary, an action checklist with deadlines and sources, and a list of resources. The output is validated against a shared zod schema. **All numbers come from our computed data, never from the model.**
+
+### Water levels and risk
+
+All heights are feet NAVD88.
+
+| Level | How it is calculated |
+| --- | --- |
+| Predicted | NOAA's tide prediction |
+| Expected | Predicted + the harbor offset |
+| Worst case | Predicted + 22 inches, the [city's El Niño scenario](https://www.newportbeachca.gov/trending/community-issues/el-ni-o) |
+
+**The harbor offset** is the average gap between each day's highest measured water and highest predicted tide over the last 7 full days. Measurements come from the [BYBC1 harbor gauge](https://mesonet.agron.iastate.edu/sites/site.php?station=BYBC1&network=CA_DCP), because the NOAA station closed in 1994 and only has predictions. If fewer than 3 days have enough readings, we use 1.15 ft, measured Dec 5–11, 2026.
+
+**The risk level** uses the highest expected peak:
+
+- `high`: it reaches the street
+- `watch`: it comes within 1 ft of the street, it reaches the seawall, or the worst case reaches the street
+- `low`: everything else
+
+**A seawall never lowers the risk level.** Wall heights are approximate or unknown, and water can also come up through drains and gaps.
 
 ## Features
 
@@ -31,7 +49,7 @@ Built in one day at **Claude x Tavily Build Day** for the **"Ready for Anything"
 ## Tech stack
 
 - **Next.js** (App Router, TypeScript, Tailwind)
-- **Vercel AI SDK** + `@ai-sdk/anthropic` (Claude Sonnet 5.5)
+- **Vercel AI SDK v6** (`ai`) + `@ai-sdk/anthropic` (Claude, through UCI's ZotGPT Gateway or directly). Stay on v6: `@tavily/ai-sdk` does not support v7.
 - **`@tavily/ai-sdk`** for web search and extraction
 - **zod** for the shared `Briefing` contract
 - **three**, `@react-three/fiber`, `@react-three/drei` for the 3D scene
@@ -43,6 +61,7 @@ Built in one day at **Claude x Tavily Build Day** for the **"Ready for Anything"
 | Geocoding | US Census Geocoder (fallback: OpenStreetMap Nominatim) |
 | Elevation | USGS Elevation Point Query Service |
 | Tides + datums | NOAA CO-OPS, Newport Bay Entrance (station 9410580) |
+| Harbor water level | BYBC1 gauge, through the Iowa Environmental Mesonet |
 | Alerts | National Weather Service (`api.weather.gov`) |
 | Seawall heights | Approximate values from City of Newport Beach seawall documents (hardcoded lookup) |
 | Local guidance | Tavily search over city, NWS, OC Alerts, and local news |
@@ -58,8 +77,12 @@ components/
 lib/
   types.ts                 # Briefing zod schema + TS type (shared contract)
   mock.ts                  # MOCK Balboa Island briefing for UI dev
-  tools/                   # geocode, elevation, tides, datums, alerts, seawall
+  briefing.ts              # runs every step for one address
+  risk.ts                  # risk level rules
+  agent/                   # research, brief writer, template fallback
+  tools/                   # geocode, elevation, tides, datums, offset, alerts, seawall
 data/cache/                # pre-cached briefings ({slug}.json)
+scripts/cache-demos.ts     # regenerates data/cache/
 ```
 
 ## Getting started
@@ -90,7 +113,9 @@ Restart Claude Code afterwards so it loads the skills.
 
 | Variable | Purpose |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Claude API access |
+| `ZOTGPT_API_KEY` | Claude through UCI's [ZotGPT Gateway](https://zotgpt.uci.edu/services/gateway/). Used first if set |
+| `ZOTGPT_MODEL` | Optional. Another Claude model from the gateway's Model Catalog (default: Claude Sonnet 5) |
+| `ANTHROPIC_API_KEY` | Claude directly from Anthropic (Claude Sonnet 5.5), if there is no ZotGPT key |
 | `TAVILY_API_KEY` | Tavily search/extract |
 
 ### API
@@ -98,13 +123,23 @@ Restart Claude Code afterwards so it loads the skills.
 ```bash
 curl -X POST http://localhost:3000/api/briefing \
   -H 'Content-Type: application/json' \
-  -d '{"address": "123 Marine Ave, Newport Beach, CA"}'
+  -d '{"address": "123 Marine Ave, Newport Beach, CA 92662"}'
 
 # Serve a pre-cached briefing (demo-safe)
 curl -X POST 'http://localhost:3000/api/briefing?cached=1' ...
 ```
 
 If Tavily or Claude fails, the route still returns the computed tide and elevation numbers with a generic action list.
+
+### Demo cache
+
+```bash
+npm run cache:demos   # needs a Claude key and the Tavily key in .env.local
+```
+
+This builds a live briefing for each of the three demo addresses and saves it in `data/cache/`. A briefing with missing parts is not saved, so the last good file stays. Run it again on the morning of the demo, then open every link it prints and check that the page supports the text.
+
+The addresses in `scripts/cache-demos.ts` must match the demo chips in the UI, or the cached files are never used.
 
 ## Team
 
