@@ -14,7 +14,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { pacificClock, pacificDayShort, pacificTime } from "@/components/format";
+import {
+  pacificClock,
+  pacificDayShort,
+  pacificTime,
+} from "@/components/format";
 import {
   CUSTOM_EXTRA_MAX_FT,
   maxPredicted,
@@ -27,7 +31,11 @@ import {
   type TidePoint,
   type WaterStatus,
 } from "./model";
-import { useExperience, useExperienceStore, type ExperienceState } from "./store";
+import {
+  useExperience,
+  useExperienceStore,
+  type ExperienceState,
+} from "./store";
 
 // ─── Shared helpers (also used by ScenarioControls, NerdPanel and TideChart) ───
 
@@ -42,7 +50,9 @@ export const isoOf = (ms: number) => new Date(ms).toISOString();
 export function pacificMidnights(t0: number, t1: number): number[] {
   const out: number[] = [];
   for (
-    let ms = Math.ceil((t0 - PACIFIC_MIDNIGHT_UTC_MS) / DAY_MS) * DAY_MS + PACIFIC_MIDNIGHT_UTC_MS;
+    let ms =
+      Math.ceil((t0 - PACIFIC_MIDNIGHT_UTC_MS) / DAY_MS) * DAY_MS +
+      PACIFIC_MIDNIGHT_UTC_MS;
     ms <= t1;
     ms += DAY_MS
   ) {
@@ -52,10 +62,17 @@ export function pacificMidnights(t0: number, t1: number): number[] {
 }
 
 /** "Thu Dec 24, 8:26 AM". */
-export const momentLabel = (ms: number) => pacificTime(isoOf(ms)).replace(",", "");
+export const momentLabel = (ms: number) =>
+  pacificTime(isoOf(ms)).replace(",", "");
 
 /** Palette for the void-gallery look. Water is the only color; red only for water past the street or wall. */
-export const INK = { white: "#ffffff", soft: "#f5f5f7", mid: "#cfcfcf", deep: "#111111", void: "#000000" } as const;
+export const INK = {
+  white: "#ffffff",
+  soft: "#f5f5f7",
+  mid: "#cfcfcf",
+  deep: "#111111",
+  void: "#000000",
+} as const;
 export const WATER = { light: "#7dd3fc", deep: "#818cf8" } as const;
 export const HOT = "#ff4d4d";
 
@@ -122,7 +139,9 @@ export function useElementWidth<T extends HTMLElement>(initial = 720) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+    const ro = new ResizeObserver(([entry]) =>
+      setWidth(Math.max(240, Math.round(entry.contentRect.width))),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -133,7 +152,12 @@ export function useElementWidth<T extends HTMLElement>(initial = 720) {
 export const useSvgId = () => useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
 /** Spans of daylight (sun above the horizon) between t0 and t1. */
-export function daylightSpans(t0: number, t1: number, lat: number, lon: number): Span[] {
+export function daylightSpans(
+  t0: number,
+  t1: number,
+  lat: number,
+  lon: number,
+): Span[] {
   const step = 10 * 60_000;
   const spans: Span[] = [];
   let open: Span | null = null;
@@ -149,7 +173,9 @@ export function daylightSpans(t0: number, t1: number, lat: number, lon: number):
 }
 
 export const pathOf = (pts: [number, number][]) =>
-  pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  pts
+    .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
+    .join("");
 
 // ─── Timeline ───
 
@@ -161,10 +187,19 @@ const selT = (s: ExperienceState) => s.tMs;
 const selPlaying = (s: ExperienceState) => s.playing;
 const selSpeed = (s: ExperienceState) => s.hoursPerSecond;
 const selWall = (s: ExperienceState) => s.wallFt;
-const selExtra = (s: ExperienceState, store: ReturnType<typeof useExperienceStore>) => store.extraFt(s);
+const selExtra = (
+  s: ExperienceState,
+  store: ReturnType<typeof useExperienceStore>,
+) => store.extraFt(s);
 
-
-export function Timeline({ className = "" }: { className?: string }) {
+/** `compact` shrinks the readout and drops the legend and help text, for the hero dock. */
+export function Timeline({
+  className = "",
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
   const store = useExperienceStore();
   const { briefing, startMs, endMs, peakMs } = store;
   const points = store.points as TidePoint[];
@@ -202,15 +237,32 @@ export function Timeline({ className = "" }: { className?: string }) {
   const y = (f: number) => PAD.top + (1 - (f - yMin) / (yMax - yMin)) * innerH;
   const base = HEIGHT - PAD.bottom;
 
-  const samples = useMemo(() => sampleSeries(points, Math.min(600, Math.max(200, width / 2))), [points, width]);
-  const days = useMemo(() => pacificMidnights(startMs, endMs), [startMs, endMs]);
+  const samples = useMemo(
+    () => sampleSeries(points, Math.min(600, Math.max(200, width / 2))),
+    [points, width],
+  );
+  const days = useMemo(
+    () => pacificMidnights(startMs, endMs),
+    [startMs, endMs],
+  );
   const daylight = useMemo(
-    () => daylightSpans(startMs, endMs, briefing.location.lat, briefing.location.lon),
+    () =>
+      daylightSpans(
+        startMs,
+        endMs,
+        briefing.location.lat,
+        briefing.location.lon,
+      ),
     [startMs, endMs, briefing.location.lat, briefing.location.lon],
   );
-  const flooded = useMemo(() => spansAbove(points, streetFt, extra), [points, streetFt, extra]);
+  const flooded = useMemo(
+    () => spansAbove(points, streetFt, extra),
+    [points, streetFt, extra],
+  );
 
-  const line = pathOf(samples.map((p): [number, number] => [x(p.ms), y(p.ft + shownExtra)]));
+  const line = pathOf(
+    samples.map((p): [number, number] => [x(p.ms), y(p.ft + shownExtra)]),
+  );
   const water = `${line}L${width},${base}L0,${base}Z`;
   const predictedLine = pathOf(samples.map((p) => [x(p.ms), y(p.ft)]));
   const headX = x(tMs);
@@ -275,15 +327,21 @@ export function Timeline({ className = "" }: { className?: string }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
         <div className="min-w-0">
           <p className={ui.label}>{day}</p>
-          <p className="mt-2 font-display text-[44px] leading-none font-extralight tabular-nums sm:text-[64px]">
+          <p
+            className={`mt-2 ${compact ? "text-[28px] sm:text-[40px]" : "text-[44px] sm:text-[64px]"} font-display leading-none font-extralight tabular-nums`}
+          >
             {clock}
           </p>
         </div>
         <div className="text-right sm:text-left">
           <p className={ui.label}>Water · NAVD88</p>
-          <p className="mt-2 font-display text-[44px] leading-none font-extralight tabular-nums sm:text-[64px]">
+          <p
+            className={`mt-2 ${compact ? "text-[28px] sm:text-[40px]" : "text-[44px] sm:text-[64px]"} font-display leading-none font-extralight tabular-nums`}
+          >
             {levelFt.toFixed(1)}
-            <span className="ml-1.5 text-base font-light tracking-[0.12em] text-[#cfcfcf]">FT</span>
+            <span className="ml-1.5 text-base font-light tracking-[0.12em] text-[#cfcfcf]">
+              FT
+            </span>
           </p>
         </div>
         <p
@@ -315,12 +373,17 @@ export function Timeline({ className = "" }: { className?: string }) {
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
         onKeyDown={onKeyDown}
-        className={`relative mt-8 select-none outline-offset-4 focus-visible:outline-1 focus-visible:outline-white ${
+        className={`relative ${compact ? "mt-4" : "mt-8"} select-none outline-offset-4 focus-visible:outline-1 focus-visible:outline-white ${
           dragging ? "cursor-grabbing" : "cursor-ew-resize"
         }`}
         style={{ touchAction: "pan-y" }}
       >
-        <svg width={width} height={HEIGHT} aria-hidden="true" className="block overflow-visible font-display">
+        <svg
+          width={width}
+          height={HEIGHT}
+          aria-hidden="true"
+          className="block overflow-visible font-display"
+        >
           <defs>
             <linearGradient id={gradWater} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={WATER.light} stopOpacity="0.55" />
@@ -332,11 +395,21 @@ export function Timeline({ className = "" }: { className?: string }) {
               <stop offset="100%" stopColor={WATER.deep} />
             </linearGradient>
             <clipPath id={clipStreet}>
-              <rect x={0} y={-50} width={width} height={Math.max(0, streetY + 50)} />
+              <rect
+                x={0}
+                y={-50}
+                width={width}
+                height={Math.max(0, streetY + 50)}
+              />
             </clipPath>
             {wallY !== null && (
               <clipPath id={clipWall}>
-                <rect x={0} y={-50} width={width} height={Math.max(0, wallY + 50)} />
+                <rect
+                  x={0}
+                  y={-50}
+                  width={width}
+                  height={Math.max(0, wallY + 50)}
+                />
               </clipPath>
             )}
             <filter id={glow} x="-20%" y="-50%" width="140%" height="200%">
@@ -357,19 +430,64 @@ export function Timeline({ className = "" }: { className?: string }) {
             />
           ))}
           {days.map((ms) => (
-            <line key={ms} x1={x(ms)} x2={x(ms)} y1={0} y2={base} stroke={INK.white} strokeOpacity={0.14} />
+            <line
+              key={ms}
+              x1={x(ms)}
+              x2={x(ms)}
+              y1={0}
+              y2={base}
+              stroke={INK.white}
+              strokeOpacity={0.14}
+            />
           ))}
-          <line x1={0} x2={width} y1={base} y2={base} stroke={INK.white} strokeOpacity={0.35} />
+          <line
+            x1={0}
+            x2={width}
+            y1={base}
+            y2={base}
+            stroke={INK.white}
+            strokeOpacity={0.35}
+          />
 
           {/* Water: the only color in the frame */}
           <path d={water} fill={`url(#${gradWater})`} />
-          <path d={water} clipPath={`url(#${clipStreet})`} fill={HOT} opacity={0.35} />
-          {wallY !== null && <path d={water} clipPath={`url(#${clipWall})`} fill={HOT} opacity={0.6} />}
-          {shownExtra > 0.01 && (
-            <path d={predictedLine} fill="none" stroke={INK.white} strokeOpacity={0.3} strokeDasharray="1 3" />
+          <path
+            d={water}
+            clipPath={`url(#${clipStreet})`}
+            fill={HOT}
+            opacity={0.35}
+          />
+          {wallY !== null && (
+            <path
+              d={water}
+              clipPath={`url(#${clipWall})`}
+              fill={HOT}
+              opacity={0.6}
+            />
           )}
-          <path d={line} fill="none" stroke={`url(#${gradLine})`} strokeWidth={5} opacity={0.45} filter={`url(#${glow})`} />
-          <path d={line} fill="none" stroke={`url(#${gradLine})`} strokeWidth={1.25} />
+          {shownExtra > 0.01 && (
+            <path
+              d={predictedLine}
+              fill="none"
+              stroke={INK.white}
+              strokeOpacity={0.3}
+              strokeDasharray="1 3"
+            />
+          )}
+          <path
+            d={line}
+            fill="none"
+            stroke={`url(#${gradLine})`}
+            strokeWidth={5}
+            opacity={0.45}
+            filter={`url(#${glow})`}
+          />
+          <path
+            d={line}
+            fill="none"
+            stroke={`url(#${gradLine})`}
+            strokeWidth={1.25}
+          />
 
           {/* Time above the street, ticked along the floor */}
           {flooded.map((s) => (
@@ -384,14 +502,40 @@ export function Timeline({ className = "" }: { className?: string }) {
           ))}
 
           {/* Street and wall */}
-          <line x1={0} x2={width} y1={streetY} y2={streetY} stroke={INK.white} strokeOpacity={0.85} strokeDasharray="2 3" />
-          <text x={0} y={streetY - 6} fill={INK.white} className="text-[9px] uppercase tracking-[0.16em]">
+          <line
+            x1={0}
+            x2={width}
+            y1={streetY}
+            y2={streetY}
+            stroke={INK.white}
+            strokeOpacity={0.85}
+            strokeDasharray="2 3"
+          />
+          <text
+            x={0}
+            y={streetY - 6}
+            fill={INK.white}
+            className="text-[9px] uppercase tracking-[0.16em]"
+          >
             Street {streetFt.toFixed(1)}
           </text>
           {wallY !== null && wallFt !== null && (
             <g>
-              <line x1={0} x2={width} y1={wallY} y2={wallY} stroke={INK.white} strokeOpacity={0.5} />
-              <text x={width} y={wallY - 6} textAnchor="end" fill={INK.mid} className="text-[9px] uppercase tracking-[0.16em]">
+              <line
+                x1={0}
+                x2={width}
+                y1={wallY}
+                y2={wallY}
+                stroke={INK.white}
+                strokeOpacity={0.5}
+              />
+              <text
+                x={width}
+                y={wallY - 6}
+                textAnchor="end"
+                fill={INK.mid}
+                className="text-[9px] uppercase tracking-[0.16em]"
+              >
                 Wall {wallFt.toFixed(1)}
               </text>
             </g>
@@ -427,13 +571,23 @@ export function Timeline({ className = "" }: { className?: string }) {
                 fill={INK.mid}
                 className="text-[9px] uppercase tracking-[0.16em]"
               >
-                {width < 420 ? pacificDayShort(ms + DAY_MS / 2).split(" ")[1] : pacificDayShort(ms + DAY_MS / 2)}
+                {width < 420
+                  ? pacificDayShort(ms + DAY_MS / 2).split(" ")[1]
+                  : pacificDayShort(ms + DAY_MS / 2)}
               </text>
             ))}
 
           {/* Playhead */}
           <line x1={headX} x2={headX} y1={0} y2={base} stroke={INK.white} />
-          <rect x={headX - 4} y={headY - 4} width={8} height={8} fill={INK.void} stroke={tone} strokeWidth={1.5} />
+          <rect
+            x={headX - 4}
+            y={headY - 4}
+            width={8}
+            height={8}
+            fill={INK.void}
+            stroke={tone}
+            strokeWidth={1.5}
+          />
           <rect
             x={headX - 6}
             y={base - 6}
@@ -445,35 +599,64 @@ export function Timeline({ className = "" }: { className?: string }) {
         </svg>
       </div>
 
-      <ul aria-hidden="true" className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-display text-[9px] uppercase tracking-[0.16em] text-[#cfcfcf]">
-        <li className="flex items-center gap-2">
-          <span className="h-2 w-4 border border-white/30 bg-white/10" /> Daylight
-        </li>
-        <li className="flex items-center gap-2">
-          <span className="h-2 w-4 bg-[#ff4d4d]/60" /> Above your street
-        </li>
-        <li className="flex items-center gap-2">
-          <span className="h-2 w-4 border border-white" /> Daily peak
-        </li>
-      </ul>
+      {!compact && (
+        <ul
+          aria-hidden="true"
+          className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-display text-[9px] uppercase tracking-[0.16em] text-[#cfcfcf]"
+        >
+          <li className="flex items-center gap-2">
+            <span className="h-2 w-4 border border-white/30 bg-white/10" />{" "}
+            Daylight
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-2 w-4 bg-[#ff4d4d]/60" /> Above your street
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-2 w-4 border border-white" /> Daily peak
+          </li>
+        </ul>
+      )}
 
       {/* Transport */}
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={store.togglePlay} aria-pressed={playing} className={ui.ghost}>
+      <div
+        className={`${compact ? "mt-4" : "mt-8"} flex flex-wrap items-center gap-3`}
+      >
+        <button
+          type="button"
+          onClick={store.togglePlay}
+          aria-pressed={playing}
+          className={ui.ghost}
+        >
           {playing ? (
-            <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+            <svg
+              aria-hidden="true"
+              width="10"
+              height="10"
+              viewBox="0 0 10 10"
+              fill="currentColor"
+            >
               <rect x="1" y="0" width="3" height="10" />
               <rect x="6" y="0" width="3" height="10" />
             </svg>
           ) : (
-            <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+            <svg
+              aria-hidden="true"
+              width="10"
+              height="10"
+              viewBox="0 0 10 10"
+              fill="currentColor"
+            >
               <path d="M1 0v10l8.5-5Z" />
             </svg>
           )}
           {playing ? "Pause" : "Play the week"}
         </button>
 
-        <div role="group" aria-label="Playback speed, simulated hours per second" className="flex border border-white/40">
+        <div
+          role="group"
+          aria-label="Playback speed, simulated hours per second"
+          className="flex border border-white/40"
+        >
           {SPEEDS.map((s, i) => (
             <button
               key={s}
@@ -489,15 +672,24 @@ export function Timeline({ className = "" }: { className?: string }) {
         </div>
 
         <button type="button" onClick={store.jumpToPeak} className={ui.ghost}>
-          <svg aria-hidden="true" width="8" height="8" viewBox="0 0 8 8" fill="currentColor">
+          <svg
+            aria-hidden="true"
+            width="8"
+            height="8"
+            viewBox="0 0 8 8"
+            fill="currentColor"
+          >
             <rect width="8" height="8" />
           </svg>
           Jump to peak
         </button>
       </div>
-      <p className="mt-4 max-w-prose font-sans text-xs font-light text-[#cfcfcf]">
-        Drag across the week or use the arrow keys (Shift jumps 6 hours). Speed is simulated hours per second.
-      </p>
+      {!compact && (
+        <p className="mt-4 max-w-prose font-sans text-xs font-light text-[#cfcfcf]">
+          Drag across the week or use the arrow keys (Shift jumps 6 hours).
+          Speed is simulated hours per second.
+        </p>
+      )}
     </section>
   );
 }

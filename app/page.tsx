@@ -96,7 +96,7 @@ export default function Home() {
               <p className="mb-3 font-display text-[10px] tracking-[0.19em] text-ash/80 uppercase">
                 This week&apos;s tides · readout uses a sample Balboa Island street (6.6 ft)
               </p>
-              <Timeline />
+              <Timeline compact />
             </>
           }
         />
