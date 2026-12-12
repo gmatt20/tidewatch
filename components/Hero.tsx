@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { isDefaultRange, rangeLabel, type DateRange } from "@/lib/range";
+import { RangePicker } from "./RangePicker";
 
 export const DEMO_ADDRESSES = [
   {
@@ -55,8 +57,12 @@ export function Hero({
   onSubmit,
   backdrop,
   dock,
+  range,
+  onRangeChange,
 }: {
   busy: boolean;
+  range: DateRange;
+  onRangeChange: (range: DateRange) => void;
   onSubmit: (address: string, demoId?: string) => void;
   backdrop?: ReactNode;
   dock?: ReactNode;
@@ -87,12 +93,14 @@ export function Hero({
         <nav className="pointer-events-auto flex items-center justify-between px-4 py-6 sm:px-8">
           <Wordmark />
           <span className="hidden font-display text-[11px] tracking-[0.19em] text-ash uppercase sm:inline">
-            Newport Beach · Dec 22–26, 2026
+            Newport Beach · {rangeLabel(range).replaceAll("-", "–")}
           </span>
         </nav>
 
         <div className="mx-auto mt-[6vh] w-full max-w-4xl px-4 text-center">
-          <p className="font-display text-[11px] tracking-[0.25em] text-ash uppercase">The Christmas-week king tide</p>
+          <p className="font-display text-[11px] tracking-[0.25em] text-ash uppercase">
+            {isDefaultRange(range) ? "The Christmas-week king tide" : `High tides · ${rangeLabel(range).replaceAll("-", "–")}`}
+          </p>
           <h1 className="mt-5 font-display text-[clamp(1.6rem,4.6vw,3.1rem)] leading-[1.15] font-extralight tracking-[0.067em] uppercase">
             What will the king tide do to your street?
           </h1>
@@ -132,9 +140,14 @@ export function Hero({
               </button>
             ))}
           </div>
+
+          <RangePicker range={range} disabled={busy} onChange={onRangeChange} />
         </div>
 
-        <div className="pointer-events-auto mt-auto px-4 pb-6 sm:px-8">{dock}</div>
+        {/* A solid backing so the readout stays legible over bright buildings. */}
+        <div className="pointer-events-auto mt-auto border-t border-mist/15 bg-void/80 px-4 pt-4 pb-6 backdrop-blur-md sm:px-8">
+          {dock}
+        </div>
       </div>
     </header>
   );

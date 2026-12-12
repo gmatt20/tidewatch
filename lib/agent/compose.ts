@@ -15,6 +15,7 @@ import {
   wallSentence,
 } from "./fallback";
 import { claude } from "./model";
+import { DEFAULT_RANGE, dayAfter, rangeLabel, type DateRange } from "../range";
 
 const TIMEOUT_MS = 45_000;
 const MIN_ACTIONS = 3;
@@ -25,8 +26,8 @@ const MAX_RESOURCES = 6;
 const PREPARE_BY_HOUR = 21;
 /** Advice for the tide days themselves. Every other topic is preparation. */
 const TIDE_DAY_TOPICS = ["alerts", "travel", "beach"];
-/** The end of Dec 26, when the king tides are over. */
-const LAST_DEADLINE = Date.parse("2026-12-27T00:00:00-08:00");
+/** Midnight Pacific after the window's last day, when the tides are over. */
+const lastDeadline = (range: DateRange) => Date.parse(`${dayAfter(range.end)}T00:00:00-08:00`);
 
 /** What Claude returns. Kept simple: `checkActions` does the real validation. */
 const Draft = z.object({
@@ -48,7 +49,7 @@ const Draft = z.object({
 });
 type Draft = z.infer<typeof Draft>;
 
-const SYSTEM = `You write short flood briefings for residents of Newport Beach, California, ahead of the Dec 22-26, 2026 king tides.
+const systemFor = (dates: string) => `You write short flood briefings for residents of Newport Beach, California, ahead of the high tides on ${dates}.
 
 Write the way a calm, helpful neighbor would. Use plain words and short sentences. Say "expected" or "could", never "will".
 
@@ -184,11 +185,11 @@ function createChecker(facts: Facts, research: Research) {
   return { isTextSupported, isSummarySupported };
 }
 
-/** Keeps a deadline only if it is a full time between now and the end of Dec 26. */
-function checkDeadline(deadline: string | null, now: Date): string | null {
+/** Keeps a deadline only if it is a full time between now and the end of the tide window. */
+function checkDeadline(deadline: string | null, now: Date, range: DateRange): string | null {
   if (!z.iso.datetime({ offset: true }).safeParse(deadline).success) return null;
   const ms = Date.parse(deadline!);
-  return ms > now.getTime() && ms < LAST_DEADLINE ? toPacificIso(ms) : null;
+  return ms > now.getTime() && ms < lastDeadline(range) ? toPacificIso(ms) : null;
 }
 
 function checkActions(
@@ -197,12 +198,13 @@ function checkActions(
   { sources }: Research,
   now: Date,
   isTextSupported: (text: string) => boolean,
+  range: DateRange,
 ): Action[] {
   const topics: string[] = [];
   const actions: Action[] = [];
   const latest = prepareBy(facts, now, PREPARE_BY_HOUR);
   const deadlineFor = (topic: string, draft: string | null) => {
-    const deadline = checkDeadline(draft, now);
+    const deadline = checkDeadline(draft, now, range);
     if (!deadline || !latest || TIDE_DAY_TOPICS.includes(topic)) return deadline;
     return Date.parse(deadline) > Date.parse(latest) ? latest : deadline;
   };
@@ -246,6 +248,8 @@ export interface ComposeOptions {
   model?: LanguageModel;
   now?: Date;
   timeoutMs?: number;
+  /** The tide window. Defaults to the Dec 22-26, 2026 king tides. */
+  range?: DateRange;
 }
 
 /**
@@ -257,10 +261,10 @@ export async function composeBrief(
   research: Research,
   options: ComposeOptions = {},
 ): Promise<Brief> {
-  const { model = claude(), now = new Date(), timeoutMs = TIMEOUT_MS } = options;
+  const { model = claude(), now = new Date(), timeoutMs = TIMEOUT_MS, range = DEFAULT_RANGE } = options;
   const result = await generateText({
     model,
-    system: SYSTEM,
+    system: systemFor(rangeLabel(range)),
     prompt: buildPrompt(facts, research, now),
     output: Output.object({ schema: Draft }),
     maxOutputTokens: 16_000,
@@ -279,7 +283,7 @@ export async function composeBrief(
   const { isSummarySupported, isTextSupported } = createChecker(facts, research);
   return {
     summary: isSummarySupported(draft.summary) ? draft.summary : fallbackBrief(facts, now).summary,
-    actions: checkActions(draft.actions, facts, research, now, isTextSupported),
+    actions: checkActions(draft.actions, facts, research, now, isTextSupported, range),
     resources: listResources(research),
   };
 }

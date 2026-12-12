@@ -8,13 +8,14 @@ import seeds from "@/data/elevation-seed.json";
 import { mockBriefing } from "@/lib/mock";
 import { assessRisk } from "@/lib/risk";
 import { getSeawall } from "@/lib/tools/seawall";
+import { DEFAULT_RANGE, type DateRange } from "@/lib/range";
 import { Tides, type Briefing, type Elevation } from "@/lib/types";
 
 const REFERENCE = seeds.points[0];
 
-export async function fetchHeroBriefing(): Promise<Briefing | null> {
+export async function fetchHeroBriefing(range: DateRange = DEFAULT_RANGE): Promise<Briefing | null> {
   try {
-    const res = await fetch("/api/tides");
+    const res = await fetch(`/api/tides?${new URLSearchParams(range)}`);
     if (!res.ok) return null;
     const tides = Tides.safeParse(await res.json());
     if (!tides.success) return null;

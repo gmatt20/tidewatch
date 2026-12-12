@@ -1,4 +1,5 @@
 import { mockBriefing } from "@/lib/mock";
+import { isDefaultRange, type DateRange } from "@/lib/range";
 import { Briefing } from "@/lib/types";
 
 export type BriefingResult =
@@ -13,7 +14,11 @@ const GENERIC_ERROR = "Something went wrong building your briefing. Please try a
  */
 export async function fetchBriefing(
   address: string,
-  { cached = false, mock = false }: { cached?: boolean; mock?: boolean } = {},
+  {
+    cached = false,
+    mock = false,
+    range,
+  }: { cached?: boolean; mock?: boolean; /** Omitted or default: the Christmas-week king tides. */ range?: DateRange } = {},
 ): Promise<BriefingResult> {
   if (mock) return { ok: true, briefing: mockBriefing, mock: true };
 
@@ -22,7 +27,7 @@ export async function fetchBriefing(
     res = await fetch(`/api/briefing${cached ? "?cached=1" : ""}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address }),
+      body: JSON.stringify(range && !isDefaultRange(range) ? { address, ...range } : { address }),
     });
   } catch {
     return {

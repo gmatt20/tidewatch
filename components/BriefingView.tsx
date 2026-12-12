@@ -10,6 +10,7 @@ import { ScenarioControls } from "./experience/ScenarioControls";
 import { SceneBoundary, useWebGL } from "./experience/SceneBoundary";
 import { Timeline } from "./experience/Timeline";
 import { pacificTime } from "./format";
+import { rangeLabel, type DateRange } from "@/lib/range";
 import { Resources } from "./Resources";
 import { RiskBadge } from "./RiskBadge";
 import { TideChart } from "./TideChart";
@@ -98,9 +99,11 @@ export function BriefingView({
   briefing,
   mock,
   blockId = null,
+  range,
 }: {
   briefing: Briefing;
   mock: boolean;
+  range: DateRange;
   /** Demo block with real buildings, when the address is one of the demos. */
   blockId?: string | null;
 }) {
@@ -144,13 +147,13 @@ export function BriefingView({
           {briefing.summary}
         </p>
 
-        <Section eyebrow="Tides · Dec 22–26 · feet NAVD88" title="Hover, drag, explore">
+        <Section eyebrow={`Tides · ${rangeLabel(range).replaceAll("-", "–")} · feet NAVD88`} title="Hover, drag, explore">
           <TideChart />
           <NerdPanel className="mt-10" />
         </Section>
 
         <div className="grid gap-16 lg:grid-cols-[3fr_2fr]">
-          <Section eyebrow="Your plan" title="Get ready before the 22nd">
+          <Section eyebrow="Your plan" title={`Get ready before ${pacificTime(briefing.risk.peak.t).split(",").slice(0, 2).join(",")}`}>
             <ActionList actions={briefing.actions} />
           </Section>
           <div className="space-y-16">
