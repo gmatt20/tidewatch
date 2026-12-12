@@ -1,0 +1,8 @@
+{
+  "note": "Street elevations in feet NAVD88 for the demo addresses, recorded from USGS EPQS on 2026-12-12. Matched within 0.00001 degrees (about 1 m).",
+  "points": [
+    { "label": "123 Marine Ave, Newport Beach", "lat": 33.604785, "lon": -117.889857, "streetFt": 6.624341537438241 },
+    { "label": "600 E Balboa Blvd, Newport Beach", "lat": 33.602573, "lon": -117.900896, "streetFt": 8.02788312762716 },
+    { "label": "2900 Ocean Blvd, Corona del Mar", "lat": 33.595296, "lon": -117.87695, "streetFt": 67.56147590868632 }
+  ]
+}
