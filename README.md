@@ -72,6 +72,20 @@ npm run dev
 
 Open http://localhost:3000.
 
+### Developer setup
+
+**Tavily CLI and Agent Skills** (optional, lets Claude Code search the web and use the Tavily SDK docs):
+
+```bash
+npm install -g @tavily/cli
+tvly init --agent claude-code --yes --skip-auth   # installs skills + MCP server
+tvly login                                         # optional: sign in for your account's limits
+```
+
+Restart Claude Code afterwards so it loads the skills.
+
+**Design:** the UI follows [`DESIGN.md`](DESIGN.md), a design reference adapted from [voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md) (Mercury). Use its colors, type, spacing, and component rules with TideWatch's own branding, and use Inter in place of the proprietary fonts.
+
 ### Environment variables
 
 | Variable | Purpose |
