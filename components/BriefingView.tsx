@@ -9,6 +9,7 @@ import { NerdPanel } from "./experience/NerdPanel";
 import { ScenarioControls } from "./experience/ScenarioControls";
 import { SceneBoundary, useWebGL } from "./experience/SceneBoundary";
 import { Timeline } from "./experience/Timeline";
+import { pacificTime } from "./format";
 import { Resources } from "./Resources";
 import { RiskBadge } from "./RiskBadge";
 import { TideChart } from "./TideChart";
@@ -124,6 +125,10 @@ export function BriefingView({
           <h2 className="mt-3 font-display text-[clamp(1.2rem,3vw,2rem)] leading-tight font-extralight tracking-[0.08em] uppercase">
             {location.matchedAddress}
           </h2>
+          <p className="mt-3 text-xs font-light text-ash">
+            Briefing generated {pacificTime(briefing.generatedAt)}
+            {briefing.cached && " · prepared ahead for the demo"}
+          </p>
         </div>
       </div>
 

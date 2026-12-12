@@ -8,8 +8,8 @@ export type BriefingResult =
 const GENERIC_ERROR = "Something went wrong building your briefing. Please try again.";
 
 /**
- * Calls the briefing API. Falls back to the MOCK briefing when the API isn't
- * built yet (501) or when `mock` is set, so the UI works before the backend.
+ * Calls the briefing API, which is the source of truth. `mock` (from `?mock=1`)
+ * returns the MOCK briefing without calling it, for UI work only.
  */
 export async function fetchBriefing(
   address: string,
@@ -31,8 +31,6 @@ export async function fetchBriefing(
       message: "We couldn't reach TideWatch. Check your connection and try again.",
     };
   }
-
-  if (res.status === 501) return { ok: true, briefing: mockBriefing, mock: true };
 
   const body: unknown = await res.json().catch(() => null);
 

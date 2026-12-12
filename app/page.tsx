@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Briefing } from "@/lib/types";
 import { mockBriefing } from "@/lib/mock";
 import { BriefingView } from "@/components/BriefingView";
 import { fetchBriefing } from "@/components/client";
+import { fetchHeroBriefing } from "@/components/heroBriefing";
 import type { CityMarker } from "@/components/experience/CityScene";
 import { SceneBoundary, useWebGL } from "@/components/experience/SceneBoundary";
 import { ExperienceProvider } from "@/components/experience/store";
@@ -24,6 +25,16 @@ type State =
 /** Sample data returns instantly; hold briefly so the steps read as progress. */
 const MOCK_MIN_MS = 2400;
 
+/** The demo block (real buildings) near the backend's geocoded location, if any. */
+const BLOCK_RADIUS_M = 120;
+function blockNear(lat: number, lon: number): string | null {
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180);
+  const hit = DEMO_ADDRESSES.find((d) => Math.hypot((d.lon - lon) * kx, (d.lat - lat) * 111_320) < BLOCK_RADIUS_M);
+  return hit?.id ?? null;
+}
+
+const isMockMode = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
+
 const DEMO_MARKERS: CityMarker[] = DEMO_ADDRESSES.map(({ id, label, lat, lon }) => ({ id, label, lat, lon }));
 
 function City({ markers, focusId }: { markers: CityMarker[]; focusId: string | null }) {
@@ -35,8 +46,34 @@ function City({ markers, focusId }: { markers: CityMarker[]; focusId: string | n
   );
 }
 
+/** Wraps the hero in a store once the backend tides are in. */
+function HeroStage({
+  briefing,
+  children,
+}: {
+  briefing: Briefing | null | "failed";
+  children: (briefing: Briefing | null) => ReactNode;
+}) {
+  if (!briefing || briefing === "failed") return <>{children(null)}</>;
+  return (
+    <ExperienceProvider briefing={briefing} initial={{ playing: true, hoursPerSecond: 3 }}>
+      {children(briefing)}
+    </ExperienceProvider>
+  );
+}
+
 export default function Home() {
   const [state, setState] = useState<State>({ status: "idle" });
+  // The hero plays this week's tides from the backend; null until they arrive.
+  const [hero, setHero] = useState<Briefing | null | "failed">(null);
+
+  useEffect(() => {
+    if (isMockMode()) {
+      queueMicrotask(() => setHero(mockBriefing));
+      return;
+    }
+    fetchHeroBriefing().then((b) => setHero(b ?? "failed"));
+  }, []);
   const request = useRef(0);
   const results = useRef<HTMLElement>(null);
 
@@ -47,7 +84,8 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const started = Date.now();
     const result = await fetchBriefing(address, {
-      cached: params.get("cached") === "1",
+      // Demo chips ask for the pre-built briefing; the backend runs live if there is none.
+      cached: Boolean(demoId) || params.get("cached") === "1",
       mock: params.get("mock") === "1",
     });
     if (result.ok && result.mock) {
@@ -84,23 +122,32 @@ export default function Home() {
     <>
       {/*
         The city keeps its own store so it never remounts. Tides are
-        station-wide, so it plays the same week of NOAA predictions.
+        station-wide, so it plays this week's backend predictions.
       */}
-      <ExperienceProvider briefing={mockBriefing} initial={{ playing: true, hoursPerSecond: 3 }}>
-        <Hero
-          busy={state.status === "loading"}
-          onSubmit={run}
-          backdrop={<City markers={markers} focusId={focusId} />}
-          dock={
-            <>
-              <p className="mb-3 font-display text-[10px] tracking-[0.19em] text-ash/80 uppercase">
-                This week&apos;s tides · readout uses a sample Balboa Island street (6.6 ft)
-              </p>
-              <Timeline compact />
-            </>
-          }
-        />
-      </ExperienceProvider>
+      <HeroStage briefing={hero}>
+        {(heroBriefing) => (
+          <Hero
+            busy={state.status === "loading"}
+            onSubmit={run}
+            backdrop={heroBriefing ? <City markers={markers} focusId={focusId} /> : null}
+            dock={
+              heroBriefing ? (
+                <>
+                  <p className="mb-3 font-display text-[10px] tracking-[0.19em] text-ash/80 uppercase">
+                    This week&apos;s NOAA tides · readout uses Balboa Island (
+                    {heroBriefing.elevation.streetFt.toFixed(1)} ft) as a reference street
+                  </p>
+                  <Timeline compact />
+                </>
+              ) : (
+                <p className="font-display text-[10px] tracking-[0.19em] text-ash/80 uppercase">
+                  {hero === "failed" ? "Tide predictions are unavailable right now" : "Loading this week's tides…"}
+                </p>
+              )
+            }
+          />
+        )}
+      </HeroStage>
 
       <main ref={results} className="min-h-[20vh] scroll-mt-0">
         {state.status === "loading" && <LoadingSteps />}
@@ -112,7 +159,7 @@ export default function Home() {
             <BriefingView
               briefing={done.briefing}
               mock={done.mock}
-              blockId={done.mock ? "balboa-island" : (done.demoId ?? null)}
+              blockId={blockNear(done.briefing.location.lat, done.briefing.location.lon)}
             />
           </ExperienceProvider>
         )}

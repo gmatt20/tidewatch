@@ -140,7 +140,7 @@ function Columns({ terrain }: { terrain: Terrain }) {
 }
 
 /** World units per foot of building height. Gentle, so houses read as texture. */
-const BUILDING_K = 0.012;
+const BUILDING_K = 0.005;
 const BUILDING = new THREE.Color("#e9e9ee");
 
 type BuildingBoxes = { stride: number; boxes: number[] };
