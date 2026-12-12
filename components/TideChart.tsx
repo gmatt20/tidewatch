@@ -1,132 +1,204 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+/**
+ * The week's water for the current scenario, with the NOAA prediction as a faint
+ * line. Hover to read any moment; click or drag to move the shared cursor.
+ * Must be rendered inside <ExperienceProvider>.
+ */
+import { useMemo, useState, type PointerEvent } from "react";
 import type { Briefing } from "@/lib/types";
+import {
+  HOT,
+  INK,
+  WATER,
+  isoOf,
+  pacificMidnights,
+  pathOf,
+  statusTone,
+  ui,
+  useElementWidth,
+  useSvgId,
+  useTweened,
+} from "./experience/Timeline";
+import { SCENARIO_LABEL, maxPredicted, predictedAt, sampleSeries, waterStatus, type TidePoint } from "./experience/model";
+import { useExperience, useExperienceStore, type ExperienceState } from "./experience/store";
 import { ft, pacificDayShort, pacificTime } from "./format";
 
 const HEIGHT = 300;
-const PAD = { top: 28, right: 12, bottom: 32, left: 40 };
+const PAD = { top: 28, right: 12, bottom: 32, left: 36 };
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Pacific midnight in December is 08:00 UTC. */
-const PACIFIC_MIDNIGHT_UTC_MS = 8 * 60 * 60 * 1000;
 
-const path = (pts: [number, number][]) =>
-  pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+const selT = (s: ExperienceState) => s.tMs;
+const selWall = (s: ExperienceState) => s.wallFt;
+const selScenario = (s: ExperienceState) => s.scenario;
+const selExtra = (s: ExperienceState, store: ReturnType<typeof useExperienceStore>) => store.extraFt(s);
 
-/** Predicted tide, expected water (prediction + harbor offset) and reference lines. */
-export function TideChart({ briefing }: { briefing: Briefing }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
+/**
+ * `briefing` is optional and only kept for compatibility: the chart reads the
+ * briefing from the surrounding ExperienceProvider.
+ */
+export function TideChart(props: { briefing?: Briefing }) {
+  const store = useExperienceStore();
+  const briefing = props.briefing ?? store.briefing;
+  const { startMs: t0, endMs: t1 } = store;
+  const points = store.points as TidePoint[];
+  const { tides, elevation, seawall } = briefing;
+  const streetFt = elevation.streetFt;
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(280, Math.round(entry.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const tMs = useExperience(selT);
+  const wallFt = useExperience(selWall);
+  const scenario = useExperience(selScenario);
+  const extra = useExperience(selExtra);
+  const shownExtra = useTweened(extra);
 
-  const { tides, elevation, seawall, risk } = briefing;
-  const expectedOffset = tides.offset.expectedFt;
-  const worstOffset = tides.offset.worstCaseFt;
-  const points = tides.series.map((p) => ({ ms: Date.parse(p.t), ft: p.predictedFt }));
-  const t0 = points[0].ms;
-  const t1 = points[points.length - 1].ms;
+  const [box, width] = useElementWidth<HTMLDivElement>();
+  const gradFill = useSvgId();
+  const gradLine = useSvgId();
+  const clipStreet = useSvgId();
+  const clipWall = useSvgId();
 
-  const heights = [
-    ...points.map((p) => p.ft),
-    ...points.map((p) => p.ft + worstOffset),
-    elevation.streetFt,
-    ...(seawall.heightFt === null ? [] : [seawall.heightFt]),
-  ];
-  const yMin = Math.floor(Math.min(...heights));
-  const yMax = Math.ceil(Math.max(...heights) + 0.5);
+  const [hoverMs, setHoverMs] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const maxPred = useMemo(() => maxPredicted(points), [points]);
+  const minPred = useMemo(() => Math.min(...points.map((p) => p.ft)), [points]);
+  const scaleExtra = Math.max(tides.offset.worstCaseFt, shownExtra);
+  const yMin = Math.floor(minPred);
+  const yMax = Math.ceil(Math.max(maxPred + scaleExtra, streetFt, wallFt ?? -Infinity) + 0.5);
 
   const innerW = width - PAD.left - PAD.right;
   const innerH = HEIGHT - PAD.top - PAD.bottom;
   const x = (ms: number) => PAD.left + ((ms - t0) / (t1 - t0 || 1)) * innerW;
   const y = (f: number) => PAD.top + (1 - (f - yMin) / (yMax - yMin)) * innerH;
+  const base = HEIGHT - PAD.bottom;
 
-  const predicted = path(points.map((p) => [x(p.ms), y(p.ft)]));
-  const expected = path(points.map((p) => [x(p.ms), y(p.ft + expectedOffset)]));
-  const band =
-    expected +
-    [...points].reverse().map((p) => `L${x(p.ms).toFixed(1)},${y(p.ft + worstOffset).toFixed(1)}`).join("") +
-    "Z";
+  const samples = useMemo(() => sampleSeries(points, Math.min(800, Math.max(240, innerW / 1.5))), [points, innerW]);
+  const midnights = useMemo(() => pacificMidnights(t0, t1), [t0, t1]);
+
+  const line = pathOf(samples.map((p): [number, number] => [x(p.ms), y(p.ft + shownExtra)]));
+  const fill = `${line}L${x(t1)},${base}L${x(t0)},${base}Z`;
+  const predicted = pathOf(samples.map((p) => [x(p.ms), y(p.ft)]));
 
   const yTicks: number[] = [];
   for (let f = Math.ceil(yMin / 2) * 2; f <= yMax; f += 2) yTicks.push(f);
-
-  const midnights: number[] = [];
-  for (
-    let ms = Math.ceil((t0 - PACIFIC_MIDNIGHT_UTC_MS) / DAY_MS) * DAY_MS + PACIFIC_MIDNIGHT_UTC_MS;
-    ms <= t1;
-    ms += DAY_MS
-  ) {
-    midnights.push(ms);
-  }
   const dayLabels = midnights.filter((ms) => ms + DAY_MS / 2 <= t1).map((ms) => ms + DAY_MS / 2);
 
-  const streetY = y(elevation.streetFt);
-  const wallY = seawall.heightFt === null ? null : y(seawall.heightFt);
-  const peakX = x(Date.parse(risk.peak.t));
-  const peakY = y(risk.peak.expectedFt);
+  const streetY = y(streetFt);
+  const wallY = wallFt === null ? null : y(wallFt);
+  const wallIsReal = wallFt !== null && seawall.heightFt !== null && Math.abs(wallFt - seawall.heightFt) < 0.001;
 
+  const cursorX = x(tMs);
+  const cursorY = y(predictedAt(points, tMs) + shownExtra);
+
+  // Pointer → time
+  const msAt = (el: HTMLElement, clientX: number) => {
+    const r = el.getBoundingClientRect();
+    const k = (clientX - r.left - PAD.left) / innerW;
+    return t0 + Math.min(1, Math.max(0, k)) * (t1 - t0);
+  };
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+    const ms = msAt(e.currentTarget, e.clientX);
+    setHoverMs(ms);
+    store.set({ tMs: ms, playing: false });
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const ms = msAt(e.currentTarget, e.clientX);
+    if (dragging) store.set({ tMs: ms });
+    if (dragging || e.pointerType === "mouse") setHoverMs(ms);
+  };
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    setDragging(false);
+    if (e.pointerType !== "mouse") setHoverMs(null);
+  };
+
+  const tip = hoverMs === null ? null : waterStatus(predictedAt(points, hoverMs) + extra, streetFt, wallFt);
+  const tipX = hoverMs === null ? 0 : x(hoverMs);
+
+  const peak = briefing.risk.peak;
   const summary =
-    `Tide chart, Dec 22 to 26. The highest expected water is ${ft(risk.peak.expectedFt)} on ` +
-    `${pacificTime(risk.peak.t)}. Your street is at ${ft(elevation.streetFt)}` +
-    (seawall.heightFt === null ? "." : ` and the seawall is about ${ft(seawall.heightFt)}.`);
+    `Tide chart, Dec 22 to 26, ${SCENARIO_LABEL[scenario]} scenario. The highest water is about ` +
+    `${ft(peak.predictedFt + extra)} on ${pacificTime(peak.t)}. Your street is at ${ft(streetFt)}` +
+    (wallFt === null ? "." : ` and the wall is ${wallIsReal ? "about " : "set to "}${ft(wallFt)}.`);
 
   return (
-    <div>
-      <div ref={box} className="w-full">
-        <svg width={width} height={HEIGHT} role="img" aria-label={summary} className="block font-ui">
+    <div className="text-white">
+      <div
+        ref={box}
+        className={`relative w-full select-none ${dragging ? "cursor-grabbing" : "cursor-crosshair"}`}
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerLeave={(e) => !dragging && e.pointerType === "mouse" && setHoverMs(null)}
+      >
+        <svg width={width} height={HEIGHT} role="img" aria-label={summary} className="block font-display">
+          <defs>
+            <linearGradient id={gradFill} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={WATER.light} stopOpacity="0.4" />
+              <stop offset="60%" stopColor={WATER.deep} stopOpacity="0.14" />
+              <stop offset="100%" stopColor={WATER.deep} stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id={gradLine} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor={WATER.light} />
+              <stop offset="100%" stopColor={WATER.deep} />
+            </linearGradient>
+            <clipPath id={clipStreet}>
+              <rect x={0} y={0} width={width} height={Math.max(0, streetY)} />
+            </clipPath>
+            {wallY !== null && (
+              <clipPath id={clipWall}>
+                <rect x={0} y={0} width={width} height={Math.max(0, wallY)} />
+              </clipPath>
+            )}
+          </defs>
+
           {/* Grid */}
           {yTicks.map((f) => (
             <g key={f}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(f)} y2={y(f)} className="stroke-lavender" />
-              <text x={PAD.left - 8} y={y(f)} dy="0.32em" textAnchor="end" className="fill-slate text-[11px]">
+              <line x1={PAD.left} x2={width - PAD.right} y1={y(f)} y2={y(f)} stroke={INK.white} strokeOpacity={0.08} />
+              <text x={PAD.left - 8} y={y(f)} dy="0.32em" textAnchor="end" fill={INK.mid} className="text-[9px]">
                 {f}
               </text>
             </g>
           ))}
           {midnights.map((ms) => (
-            <line key={ms} x1={x(ms)} x2={x(ms)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="stroke-lavender" />
+            <line key={ms} x1={x(ms)} x2={x(ms)} y1={PAD.top} y2={base} stroke={INK.white} strokeOpacity={0.12} />
           ))}
           {dayLabels.map((ms) => (
             <text
               key={ms}
               x={x(ms)}
-              y={HEIGHT - PAD.bottom + 20}
+              y={base + 20}
               textAnchor="middle"
-              className="fill-ink-secondary text-[11px]"
+              fill={INK.mid}
+              className="text-[9px] uppercase tracking-[0.16em]"
             >
               {width < 480 ? pacificDayShort(ms).split(" ")[1] : pacificDayShort(ms)}
             </text>
           ))}
-          <text x={PAD.left - 8} y={PAD.top - 12} textAnchor="end" className="fill-slate text-[10px]">
+          <text x={PAD.left - 8} y={PAD.top - 12} textAnchor="end" fill={INK.mid} className="text-[9px] uppercase tracking-[0.16em]">
             ft
           </text>
 
           {/* Water */}
-          <path d={band} className="fill-primary/10" />
-          <path d={predicted} fill="none" className="stroke-periwinkle" strokeWidth={1.5} />
-          <path d={expected} fill="none" className="stroke-primary" strokeWidth={2} />
+          <path d={fill} fill={`url(#${gradFill})`} />
+          <path d={fill} clipPath={`url(#${clipStreet})`} fill={HOT} opacity={0.3} />
+          {wallY !== null && <path d={fill} clipPath={`url(#${clipWall})`} fill={HOT} opacity={0.55} />}
+          {shownExtra > 0.01 && (
+            <path d={predicted} fill="none" stroke={INK.white} strokeOpacity={0.35} strokeDasharray="1 3" />
+          )}
+          <path d={line} fill="none" stroke={`url(#${gradLine})`} strokeWidth={1.5} />
 
           {/* Reference lines */}
-          {wallY !== null && (
+          {wallY !== null && wallFt !== null && (
             <g>
-              <line
-                x1={PAD.left}
-                x2={width - PAD.right}
-                y1={wallY}
-                y2={wallY}
-                strokeDasharray="6 4"
-                strokeWidth={1.5}
-                className="stroke-ink-secondary"
-              />
-              <text x={width - PAD.right} y={wallY - 6} textAnchor="end" className="fill-ink-secondary text-[11px]">
-                Seawall ~{ft(seawall.heightFt!)} (approx.)
+              <line x1={PAD.left} x2={width - PAD.right} y1={wallY} y2={wallY} stroke={INK.white} strokeOpacity={0.55} />
+              <text x={width - PAD.right} y={wallY - 6} textAnchor="end" fill={INK.mid} className="text-[9px] uppercase tracking-[0.16em]">
+                {wallIsReal ? `Seawall ~${ft(wallFt)} (approx.)` : `What-if wall ${ft(wallFt)}`}
               </text>
             </g>
           )}
@@ -135,52 +207,74 @@ export function TideChart({ briefing }: { briefing: Briefing }) {
             x2={width - PAD.right}
             y1={streetY}
             y2={streetY}
-            strokeDasharray="2 4"
-            strokeWidth={2}
-            strokeLinecap="round"
-            className="stroke-ink"
+            stroke={INK.white}
+            strokeDasharray="2 3"
           />
-          <text x={width - PAD.right} y={streetY + 15} textAnchor="end" className="fill-ink text-[11px]">
-            Your street {ft(elevation.streetFt)}
+          <text x={width - PAD.right} y={streetY + 14} textAnchor="end" fill={INK.white} className="text-[9px] uppercase tracking-[0.16em]">
+            Your street {ft(streetFt)}
           </text>
 
-          {/* Peaks */}
+          {/* Daily peaks */}
           {tides.peaks.map((p) => (
-            <circle
+            <rect
               key={p.t}
-              cx={x(Date.parse(p.t))}
-              cy={y(p.expectedFt)}
-              r={3}
-              className="fill-surface stroke-primary"
-              strokeWidth={1.5}
+              x={x(Date.parse(p.t)) - 2.5}
+              y={y(p.predictedFt + shownExtra) - 2.5}
+              width={5}
+              height={5}
+              fill={INK.void}
+              stroke={INK.white}
             />
           ))}
-          <circle cx={peakX} cy={peakY} r={5} className="fill-primary" />
-          <text
-            x={Math.min(Math.max(peakX, PAD.left + 40), width - PAD.right - 40)}
-            y={peakY - 10}
-            textAnchor="middle"
-            className="fill-ink text-[11px]"
-          >
-            {ft(risk.peak.expectedFt)} expected
-          </text>
+
+          {/* Shared cursor */}
+          <line x1={cursorX} x2={cursorX} y1={PAD.top} y2={base} stroke={INK.white} />
+          <rect x={cursorX - 4} y={cursorY - 4} width={8} height={8} fill={INK.white} />
+
+          {/* Hover guide */}
+          {hoverMs !== null && !dragging && (
+            <line x1={tipX} x2={tipX} y1={PAD.top} y2={base} stroke={INK.white} strokeOpacity={0.4} strokeDasharray="2 2" />
+          )}
         </svg>
+
+        {tip && hoverMs !== null && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 w-44 border border-white/40 bg-black px-3 py-2"
+            style={{ left: Math.min(Math.max(0, tipX - 88), Math.max(0, width - 176)) }}
+          >
+            <p className={ui.label}>{pacificTime(isoOf(hoverMs))}</p>
+            <p className="mt-1.5 font-display text-lg font-extralight tabular-nums">{ft(tip.levelFt)}</p>
+            <p
+              className="mt-1 font-display text-[9px] uppercase tracking-[0.14em]"
+              style={{ color: statusTone(tip.state) }}
+            >
+              {tip.label}
+            </p>
+          </div>
+        )}
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 font-ui text-sm text-ink-secondary">
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 font-display text-[9px] uppercase tracking-[0.16em] text-[#cfcfcf]">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-5 rounded bg-primary" />
-          Expected water (+{ft(expectedOffset)} recent harbor offset)
+          <span
+            aria-hidden="true"
+            className="h-px w-5"
+            style={{ background: `linear-gradient(90deg, ${WATER.light}, ${WATER.deep})` }}
+          />
+          {SCENARIO_LABEL[scenario]} ({extra >= 0 ? "+" : "−"}
+          {ft(Math.abs(extra))})
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-5 rounded bg-periwinkle" />
+          <span aria-hidden="true" className="h-0 w-5 border-t border-dotted border-white/60" />
           NOAA prediction
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-3 w-5 rounded-xs bg-primary/10" />
-          Up to worst case (+{ft(worstOffset)})
+          <span aria-hidden="true" className="h-2 w-5 bg-[#ff4d4d]/50" />
+          Above your street
         </li>
       </ul>
+      <p className="mt-2 font-sans text-xs font-light text-[#cfcfcf]">Hover to read the water. Click or drag to move through the week.</p>
     </div>
   );
 }

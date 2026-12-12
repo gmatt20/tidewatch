@@ -1,7 +1,22 @@
 @import "tailwindcss";
 
-/* Tokens from DESIGN.md. Status colors are for risk only, never the chrome. */
+/*
+ * Art direction: a dark void gallery. The UI is grayscale hairlines; the 3D
+ * scenes and the water carry all the color. The DESIGN.md tokens below stay
+ * for reference but the void tokens lead.
+ */
 @theme {
+  --color-void: #000000;
+  --color-carbon: #111111;
+  --color-mist: #f5f5f7;
+  --color-ash: #cfcfcf;
+  --color-water: #7dd3fc;
+  --color-water-deep: #818cf8;
+  --color-flood: #ff4d4d;
+
+  --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  --tracking-void: 0.15em;
+
   --color-primary: #5266eb;
   --color-on-primary: #ffffff;
   --color-periwinkle: #9cb4e8;
@@ -35,16 +50,41 @@
 }
 
 html {
-  background: var(--color-night);
+  background: var(--color-void);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: var(--color-void);
+  color: var(--color-mist);
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--color-water);
+  color: var(--color-void);
+}
+
+@keyframes tw-wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tw-wave {
+  animation: tw-wave-drift linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-wave {
+    animation: none;
+  }
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 1px solid var(--color-mist);
   outline-offset: 2px;
 }

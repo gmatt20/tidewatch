@@ -1,24 +1,41 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 export const DEMO_ADDRESSES = [
-  { label: "Balboa Island", address: "123 Marine Ave, Newport Beach, CA 92662" },
-  { label: "Balboa Peninsula", address: "600 E Balboa Blvd, Newport Beach, CA 92661" },
-  { label: "Corona del Mar bluffs", address: "2900 Ocean Blvd, Corona del Mar, CA 92625" },
+  {
+    id: "balboa-island",
+    label: "Balboa Island",
+    address: "123 Marine Ave, Newport Beach, CA 92662",
+    lat: 33.604785,
+    lon: -117.889857,
+  },
+  {
+    id: "balboa-peninsula",
+    label: "Balboa Peninsula",
+    address: "600 E Balboa Blvd, Newport Beach, CA 92661",
+    lat: 33.602573,
+    lon: -117.900896,
+  },
+  {
+    id: "corona-del-mar",
+    label: "Corona del Mar bluffs",
+    address: "2900 Ocean Blvd, Corona del Mar, CA 92625",
+    lat: 33.595296,
+    lon: -117.87695,
+  },
 ];
 
 export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2 font-heading text-on-dark">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 text-periwinkle">
+    <span className="inline-flex items-center gap-3 font-display text-[13px] font-semibold tracking-[0.19em] text-mist uppercase">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
         <path
           d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 3v7m0 0-3-3m3 3 3-3"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          strokeWidth="1.2"
+          strokeLinecap="square"
         />
       </svg>
       TideWatch
@@ -26,7 +43,24 @@ export function Wordmark() {
   );
 }
 
-export function Hero({ busy, onSubmit }: { busy: boolean; onSubmit: (address: string) => void }) {
+const ghost =
+  "h-12 cursor-pointer border border-mist/80 px-6 font-display text-[12px] font-medium tracking-[0.15em] text-mist uppercase transition-colors hover:bg-mist hover:text-void disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-mist";
+
+/**
+ * Full-screen void hero. `backdrop` is the 3D city; `dock` sits at the bottom
+ * (the city timeline). The text layer lets pointer events through to the scene.
+ */
+export function Hero({
+  busy,
+  onSubmit,
+  backdrop,
+  dock,
+}: {
+  busy: boolean;
+  onSubmit: (address: string, demoId?: string) => void;
+  backdrop?: ReactNode;
+  dock?: ReactNode;
+}) {
   const [address, setAddress] = useState("");
 
   const submit = (e: FormEvent) => {
@@ -35,73 +69,67 @@ export function Hero({ busy, onSubmit }: { busy: boolean; onSubmit: (address: st
     if (trimmed && !busy) onSubmit(trimmed);
   };
 
-  const pick = (demo: string) => {
-    setAddress(demo);
-    if (!busy) onSubmit(demo);
+  const pick = (demo: (typeof DEMO_ADDRESSES)[number]) => {
+    setAddress(demo.address);
+    if (!busy) onSubmit(demo.address, demo.id);
   };
 
   return (
-    <header className="relative overflow-hidden bg-night text-on-dark">
-      {/* Decorative glow, like light on night water. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-48 left-1/2 h-[28rem] w-[56rem] -translate-x-1/2 rounded-full bg-periwinkle/15 blur-3xl"
-      />
+    <header className="relative flex min-h-[100svh] flex-col overflow-hidden bg-void text-mist">
+      <div className="absolute inset-0">{backdrop}</div>
 
-      <nav className="relative mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-8">
-        <Wordmark />
-        <span className="hidden font-ui text-sm text-fog sm:inline">Newport Beach · Dec 22–26, 2026</span>
-      </nav>
+      <div className="pointer-events-none relative flex flex-1 flex-col">
+        <nav className="pointer-events-auto flex items-center justify-between px-4 py-6 sm:px-8">
+          <Wordmark />
+          <span className="hidden font-display text-[11px] tracking-[0.19em] text-ash uppercase sm:inline">
+            Newport Beach · Dec 22–26, 2026
+          </span>
+        </nav>
 
-      <div className="relative mx-auto max-w-3xl px-4 pt-14 pb-20 text-center sm:pt-20 sm:pb-28">
-        <p className="font-ui text-sm tracking-[0.28px] text-fog uppercase">Christmas-week king tide</p>
-        <h1 className="mt-4 font-heading text-[clamp(2.25rem,6vw,3.25rem)] leading-[1.1] tracking-[0.01em]">
-          What will the king tide do to <span className="text-periwinkle">your</span> street?
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl font-text text-lg leading-[1.35] text-fog">
-          Enter a Newport Beach address to see how the Dec 22–26 high tides compare with your street, and get a
-          sourced plan to get ready.
-        </p>
+        <div className="mx-auto mt-[6vh] w-full max-w-4xl px-4 text-center">
+          <p className="font-display text-[11px] tracking-[0.25em] text-ash uppercase">The Christmas-week king tide</p>
+          <h1 className="mt-5 font-display text-[clamp(1.6rem,4.6vw,3.1rem)] leading-[1.15] font-extralight tracking-[0.067em] uppercase">
+            What will the king tide do to your street?
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed font-light text-ash">
+            Drag the city. Scrub the week. Red blocks are ground that sits below the water line, held dry only by
+            seawalls and pumps.
+          </p>
 
-        <form
-          onSubmit={submit}
-          className="mx-auto mt-10 flex max-w-xl flex-col gap-2 rounded-xl bg-surface p-1.5 sm:flex-row sm:rounded-full"
-        >
-          <label htmlFor="address" className="sr-only">
-            Street address
-          </label>
-          <input
-            id="address"
-            type="text"
-            autoComplete="street-address"
-            placeholder="123 Marine Ave, Newport Beach"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="h-11.5 min-w-0 flex-1 rounded-xl bg-transparent px-5 font-ui text-ink placeholder:text-slate focus-visible:outline-offset-0 sm:rounded-full"
-          />
-          <button
-            type="submit"
-            disabled={busy || !address.trim()}
-            className="h-11.5 shrink-0 cursor-pointer rounded-xl bg-primary px-6 font-ui text-on-primary transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busy ? "Checking…" : "Check my street"}
-          </button>
-        </form>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <span className="font-ui text-sm text-fog">Try:</span>
-          {DEMO_ADDRESSES.map((demo) => (
-            <button
-              key={demo.label}
-              type="button"
-              disabled={busy}
-              onClick={() => pick(demo.address)}
-              className="h-10 cursor-pointer rounded-pill bg-periwinkle/20 px-5 font-ui text-sm text-on-dark transition-colors hover:bg-periwinkle/30 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {demo.label}
+          <form onSubmit={submit} className="pointer-events-auto mx-auto mt-8 flex max-w-xl flex-col gap-2 sm:flex-row">
+            <label htmlFor="address" className="sr-only">
+              Street address
+            </label>
+            <input
+              id="address"
+              type="text"
+              autoComplete="street-address"
+              placeholder="Your Newport Beach address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="h-12 min-w-0 flex-1 border border-mist/40 bg-void/60 px-4 text-[15px] font-light text-mist backdrop-blur-sm placeholder:text-ash/60 focus-visible:border-mist focus-visible:outline-none"
+            />
+            <button type="submit" disabled={busy || !address.trim()} className={ghost}>
+              {busy ? "Checking…" : "Check my street"}
             </button>
-          ))}
+          </form>
+
+          <div className="pointer-events-auto mt-4 flex flex-wrap items-center justify-center gap-2">
+            {DEMO_ADDRESSES.map((demo) => (
+              <button
+                key={demo.id}
+                type="button"
+                disabled={busy}
+                onClick={() => pick(demo)}
+                className="h-9 cursor-pointer border border-mist/25 px-4 font-display text-[10px] tracking-[0.18em] text-ash uppercase transition-colors hover:border-mist hover:text-mist disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {demo.label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <div className="pointer-events-auto mt-auto px-4 pb-6 sm:px-8">{dock}</div>
       </div>
     </header>
   );

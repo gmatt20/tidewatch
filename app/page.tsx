@@ -1,30 +1,48 @@
 "use client";
 
-import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useRef, useState } from "react";
 import type { Briefing } from "@/lib/types";
+import { mockBriefing } from "@/lib/mock";
 import { BriefingView } from "@/components/BriefingView";
 import { fetchBriefing } from "@/components/client";
-import { Hero, Wordmark } from "@/components/Hero";
+import type { CityMarker } from "@/components/experience/CityScene";
+import { SceneBoundary, useWebGL } from "@/components/experience/SceneBoundary";
+import { ExperienceProvider } from "@/components/experience/store";
+import { Timeline } from "@/components/experience/Timeline";
+import { DEMO_ADDRESSES, Hero, Wordmark } from "@/components/Hero";
 import { LoadingSteps } from "@/components/LoadingSteps";
+
+const CityScene = dynamic(() => import("@/components/experience/CityScene"), { ssr: false });
 
 type State =
   | { status: "idle" }
-  | { status: "loading" }
-  | { status: "done"; briefing: Briefing; mock: boolean }
+  | { status: "loading"; demoId?: string }
+  | { status: "done"; briefing: Briefing; mock: boolean; demoId?: string }
   | { status: "error"; message: string; address: string };
 
 /** Sample data returns instantly; hold briefly so the steps read as progress. */
 const MOCK_MIN_MS = 2400;
+
+const DEMO_MARKERS: CityMarker[] = DEMO_ADDRESSES.map(({ id, label, lat, lon }) => ({ id, label, lat, lon }));
+
+function City({ markers, focusId }: { markers: CityMarker[]; focusId: string | null }) {
+  if (!useWebGL()) return null;
+  return (
+    <SceneBoundary fallback={null}>
+      <CityScene markers={markers} focusId={focusId} />
+    </SceneBoundary>
+  );
+}
 
 export default function Home() {
   const [state, setState] = useState<State>({ status: "idle" });
   const request = useRef(0);
   const results = useRef<HTMLElement>(null);
 
-  const run = async (address: string) => {
+  const run = async (address: string, demoId?: string) => {
     const id = ++request.current;
-    setState({ status: "loading" });
-    requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    setState({ status: "loading", demoId });
 
     const params = new URLSearchParams(window.location.search);
     const started = Date.now();
@@ -39,53 +57,103 @@ export default function Home() {
 
     setState(
       result.ok
-        ? { status: "done", briefing: result.briefing, mock: result.mock }
+        ? { status: "done", briefing: result.briefing, mock: result.mock, demoId }
         : { status: "error", message: result.message, address },
     );
+    if (result.ok) {
+      setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 900);
+    }
   };
+
+  const done = state.status === "done" ? state : null;
+
+  // Show the real geocoded spot. Sample data always points at Balboa Island.
+  const { markers, focusId } = useMemo(() => {
+    if (!done) {
+      return { markers: DEMO_MARKERS, focusId: state.status === "loading" ? (state.demoId ?? null) : null };
+    }
+    if (done.mock) return { markers: DEMO_MARKERS, focusId: "balboa-island" };
+    const { lat, lon } = done.briefing.location;
+    return {
+      markers: [...DEMO_MARKERS, { id: "you", label: "Your street", lat, lon }],
+      focusId: "you",
+    };
+  }, [done, state]);
 
   return (
     <>
-      <Hero busy={state.status === "loading"} onSubmit={run} />
+      {/*
+        The city keeps its own store so it never remounts. Tides are
+        station-wide, so it plays the same week of NOAA predictions.
+      */}
+      <ExperienceProvider briefing={mockBriefing} initial={{ playing: true, hoursPerSecond: 3 }}>
+        <Hero
+          busy={state.status === "loading"}
+          onSubmit={run}
+          backdrop={<City markers={markers} focusId={focusId} />}
+          dock={
+            <>
+              <p className="mb-3 font-display text-[10px] tracking-[0.19em] text-ash/80 uppercase">
+                This week&apos;s tides · readout uses a sample Balboa Island street (6.6 ft)
+              </p>
+              <Timeline />
+            </>
+          }
+        />
+      </ExperienceProvider>
 
-      <main ref={results} className="min-h-[40vh] scroll-mt-4">
+      <main ref={results} className="min-h-[20vh] scroll-mt-0">
         {state.status === "loading" && <LoadingSteps />}
-        {state.status === "done" && <BriefingView briefing={state.briefing} mock={state.mock} />}
+        {done && (
+          <ExperienceProvider
+            key={`${done.briefing.generatedAt}-${done.briefing.location.matchedAddress}`}
+            briefing={done.briefing}
+          >
+            <BriefingView briefing={done.briefing} mock={done.mock} />
+          </ExperienceProvider>
+        )}
         {state.status === "error" && (
-          <section role="alert" className="mx-auto max-w-md px-4 py-20 text-center">
-            <p className="font-text text-lg leading-[1.35]">{state.message}</p>
+          <section role="alert" className="mx-auto max-w-md px-4 py-24 text-center">
+            <p className="text-lg leading-relaxed font-light">{state.message}</p>
             <button
               type="button"
               onClick={() => run(state.address)}
-              className="mt-6 h-10 cursor-pointer rounded-pill bg-primary/10 px-5 font-ui text-ink hover:bg-primary/15"
+              className="mt-8 h-12 cursor-pointer border border-mist/80 px-6 font-display text-[12px] tracking-[0.15em] uppercase transition-colors hover:bg-mist hover:text-void"
             >
               Try again
             </button>
           </section>
         )}
-        {state.status === "idle" && (
-          <p className="mx-auto max-w-md px-4 py-20 text-center font-text text-ink-secondary">
-            Your briefing will appear here.
-          </p>
-        )}
       </main>
 
-      <footer className="bg-night text-fog">
-        <div className="mx-auto max-w-6xl space-y-4 px-4 py-12 sm:px-8">
+      <footer className="border-t border-mist/15 bg-void text-ash">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-14 sm:px-8">
           <Wordmark />
-          <p className="max-w-2xl text-xs leading-[1.4] tracking-[0.24px]">
+          <p className="max-w-2xl text-xs leading-relaxed font-light">
             TideWatch is a hackathon prototype, not an official emergency tool. Tide predictions don&apos;t include
             storm surge, wind or rain, and seawall heights are approximate. Follow the{" "}
-            <a href="https://www.newportbeachca.gov/" target="_blank" rel="noopener noreferrer" className="text-on-dark underline">
+            <a
+              href="https://www.newportbeachca.gov/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-mist underline underline-offset-4"
+            >
               City of Newport Beach
             </a>{" "}
             and the{" "}
-            <a href="https://www.weather.gov/sgx/" target="_blank" rel="noopener noreferrer" className="text-on-dark underline">
+            <a
+              href="https://www.weather.gov/sgx/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-mist underline underline-offset-4"
+            >
               National Weather Service
             </a>
             .
           </p>
-          <p className="text-xs tracking-[0.24px]">Data: NOAA CO-OPS, USGS, US Census, National Weather Service.</p>
+          <p className="font-display text-[10px] tracking-[0.19em] uppercase">
+            Data: NOAA CO-OPS · USGS 3DEP · US Census · National Weather Service
+          </p>
         </div>
       </footer>
     </>
