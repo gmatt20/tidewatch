@@ -12,6 +12,8 @@ Recorded on 2026-12-12 so `npm test` runs with no network. Station 9410580 is Ne
 | `predictions-hilo-dec05-11.json` | Same, `interval=hilo` |
 | `datums.json` | NOAA mdapi `stations/9410580/datums.json?units=english` |
 | `bybc1-dec05-11.csv` | IEM HADS, `stations=BYBC1&network=CA_DCP&sts=2026-12-05T08:00Z&ets=2026-12-12T08:00Z&what=txt&delim=comma` |
+| `noaa-error.json` | NOAA datagetter with an invalid station: the error comes back with HTTP 200 |
+| `bybc1-no-results.txt` | IEM HADS with an unknown station: plain text, no CSV header |
 
 Notes:
 
